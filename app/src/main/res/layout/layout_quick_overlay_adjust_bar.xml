@@ -1,0 +1,80 @@
+<?xml version="1.0" encoding="utf-8"?>
+<com.google.android.material.card.MaterialCardView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/adjust_bar_card"
+    android:layout_width="wrap_content"
+    android:layout_height="wrap_content"
+    app:cardBackgroundColor="#FFFFFF"
+    app:cardCornerRadius="24dp"
+    app:cardElevation="10dp"
+    app:strokeColor="#E0E0E6"
+    app:strokeWidth="1dp">
+
+    <LinearLayout
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingHorizontal="12dp"
+        android:paddingVertical="6dp">
+
+        <!-- Zoom Out Button -->
+        <ImageButton
+            android:id="@+id/btn_zoom_out"
+            android:layout_width="32dp"
+            android:layout_height="32dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="Zoom Out"
+            android:src="@drawable/ic_zoom_out"
+            app:tint="#121212" />
+
+        <!-- SeekBar Slider for continuous Zoom adjustment -->
+        <SeekBar
+            android:id="@+id/seek_scale"
+            android:layout_width="120dp"
+            android:layout_height="wrap_content"
+            android:max="250"
+            android:progressTint="@color/teal"
+            android:thumbTint="@color/teal" />
+
+        <TextView
+            android:id="@+id/tv_scale_value"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:minWidth="36dp"
+            android:gravity="center"
+            android:text="1.0x"
+            android:textColor="#121212"
+            android:textSize="11sp"
+            android:textStyle="bold" />
+
+        <!-- Zoom In Button -->
+        <ImageButton
+            android:id="@+id/btn_zoom_in"
+            android:layout_width="32dp"
+            android:layout_height="32dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="Zoom In"
+            android:src="@drawable/ic_zoom_in"
+            app:tint="#121212" />
+
+        <!-- Vertical Divider -->
+        <View
+            android:layout_width="1dp"
+            android:layout_height="20dp"
+            android:layout_marginHorizontal="6dp"
+            android:background="#E0E0E6" />
+
+        <!-- Edit Settings Button (opens BottomSheet settings) -->
+        <ImageButton
+            android:id="@+id/btn_edit_overlay"
+            android:layout_width="32dp"
+            android:layout_height="32dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="Edit Settings"
+            android:src="@drawable/ic_edit_pencil"
+            app:tint="@color/teal" />
+
+    </LinearLayout>
+
+</com.google.android.material.card.MaterialCardView>

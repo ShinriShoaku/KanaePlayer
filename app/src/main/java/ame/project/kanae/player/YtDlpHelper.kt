@@ -131,19 +131,6 @@ class YtDlpHelper(private val context: Context) {
                             // Inject ke kedua slot (Player & StreamingData) untuk memaksimalkan peluang
                             return PoTokenResult(vd, po ?: "", po ?: "")
                         }
-                        override fun getAndroidClientPoToken(videoId: String?): PoTokenResult {
-                            val vd = downloader.getVisitorData() ?: ""
-                            Log.d(TAG, "PoTokenProvider ANDROID: videoId=$videoId, vd=${vd.take(15)}...")
-                            return PoTokenResult(vd, "", null)
-                        }
-                        override fun getIosClientPoToken(videoId: String?): PoTokenResult {
-                            val vd = downloader.getVisitorData() ?: ""
-                            return PoTokenResult(vd, "", null)
-                        }
-                        override fun getWebEmbedClientPoToken(videoId: String?): PoTokenResult {
-                            val vd = downloader.getVisitorData() ?: ""
-                            return PoTokenResult(vd, "", null)
-                        }
                     })
 
                     npeReady = true

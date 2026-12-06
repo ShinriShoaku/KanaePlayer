@@ -35,6 +35,8 @@ import ame.project.kanae.overlay.TikTokJoinOverlayManager
 import ame.project.kanae.overlay.TikTokLikeOverlayManager
 import ame.project.kanae.overlay.TikTokFollowOverlayManager
 import ame.project.kanae.overlay.VoiceOverlayManager
+import ame.project.kanae.overlay.LiveDesktopOverlayManager
+import ame.project.kanae.overlay.LiveTalkSimpleOverlayManager
 import ame.project.kanae.player.AudioPlayer
 import ame.project.kanae.player.YtDlpHelper
 import ame.project.kanae.tiktok.TikTokLiveManager
@@ -72,6 +74,7 @@ class PlayerForegroundService : Service() {
         const val ACTION_SHOW_OVERLAY  = "ame.project.ytplayer.SHOW_OVERLAY"
         const val ACTION_CANVAS_MODE   = "ame.project.ytplayer.CANVAS_MODE"
         const val ACTION_LYRICS_TOGGLE = "ame.project.ytplayer.LYRICS_TOGGLE"
+        const val ACTION_UPDATE_PRESET = "ame.project.ytplayer.UPDATE_PRESET"
 
         const val BROADCAST_STATE = "ame.project.ytplayer.STATE_UPDATE"
         const val BROADCAST_CHAT  = "ame.project.ytplayer.CHAT_UPDATE"
@@ -93,6 +96,8 @@ class PlayerForegroundService : Service() {
     private lateinit var followOverlayManager: TikTokFollowOverlayManager
     private lateinit var voiceOverlayManager: VoiceOverlayManager
     private lateinit var customOverlayManager: CustomOverlayManager
+    private lateinit var liveDesktopOverlayManager: LiveDesktopOverlayManager
+    private lateinit var liveTalkSimpleOverlayManager: LiveTalkSimpleOverlayManager
 
     private val queue       = ArrayDeque<Song>()
     private var currentSong: Song?  = null
@@ -294,6 +299,9 @@ class PlayerForegroundService : Service() {
                 // Sync lyrics cue to current playback position
                 if (lyricsOverlayManager.isShowing) {
                     lyricsOverlayManager.updatePosition(positionMs)
+                }
+                if (liveTalkSimpleOverlayManager.isShowing) {
+                    liveTalkSimpleOverlayManager.updateProgress(positionMs, durationMs)
                 }
                 broadcastState()
             }
@@ -512,6 +520,9 @@ class PlayerForegroundService : Service() {
 
         customOverlayManager = CustomOverlayManager(this, serviceScope)
         customOverlayManager.onConfigsChanged = { notifyCustomOverlaysChanged() }
+        liveDesktopOverlayManager = LiveDesktopOverlayManager(this, serviceScope) { broadcastState() }
+        liveTalkSimpleOverlayManager = LiveTalkSimpleOverlayManager(this, serviceScope) { broadcastState() }
+        syncPresetState()
 
         updateCustomThemes()
 
@@ -546,6 +557,7 @@ class PlayerForegroundService : Service() {
             ACTION_STOP          -> stopPlayer()
             ACTION_SHOW_OVERLAY  -> showOverlay()
             ACTION_LYRICS_TOGGLE -> toggleLyricsOverlay()
+            ACTION_UPDATE_PRESET -> syncPresetState()
             ACTION_CANVAS_MODE   -> {
                 val s = settingsManager.settings
                 val enable = intent.getBooleanExtra("enabled", false)
@@ -861,6 +873,9 @@ class PlayerForegroundService : Service() {
         if (chatOverlayManager.isShowing) {
             chatOverlayManager.addChat(chat.nickname, chat.comment, emotes = chat.emotes)
         }
+        if (liveDesktopOverlayManager.isShowing) {
+            liveDesktopOverlayManager.addChatMessage(chat.nickname, chat.comment)
+        }
 
         if (System.currentTimeMillis() - tiktokConnectTime < 5000) return
 
@@ -1029,8 +1044,61 @@ class PlayerForegroundService : Service() {
         "canvas_qy" to settingsManager.settings.canvasQueueY
     )
 
+    fun syncPresetState() {
+        val s = settingsManager.settings
+        if (s.presetEnabled && s.activePreset == "liveDesktop") {
+            overlayManager.hide()
+            queueOverlayManager.hide()
+            lyricsOverlayManager.hide()
+            chatOverlayManager.hide()
+            notifOverlayManager.hide()
+            joinOverlayManager.hide()
+            likeOverlayManager.hide()
+            followOverlayManager.hide()
+            voiceOverlayManager.hide()
+            if (liveTalkSimpleOverlayManager.isShowing) liveTalkSimpleOverlayManager.hide()
+
+            if (!liveDesktopOverlayManager.isShowing) {
+                liveDesktopOverlayManager.show()
+            }
+            liveDesktopOverlayManager.updateSong(currentSong, isPlaying)
+            if (s.tiktokUsername.isNotBlank()) {
+                liveDesktopOverlayManager.updateStreamerInfo(s.tiktokUsername)
+            }
+        } else if (s.presetEnabled && s.activePreset == "liveTalkSimple") {
+            overlayManager.hide()
+            queueOverlayManager.hide()
+            lyricsOverlayManager.hide()
+            chatOverlayManager.hide()
+            notifOverlayManager.hide()
+            joinOverlayManager.hide()
+            likeOverlayManager.hide()
+            followOverlayManager.hide()
+            voiceOverlayManager.hide()
+            if (liveDesktopOverlayManager.isShowing) liveDesktopOverlayManager.hide()
+
+            if (!liveTalkSimpleOverlayManager.isShowing) {
+                liveTalkSimpleOverlayManager.show()
+            }
+            liveTalkSimpleOverlayManager.updateSong(currentSong, isPlaying)
+            liveTalkSimpleOverlayManager.updateProgress(positionMs, durationMs)
+        } else {
+            if (liveDesktopOverlayManager.isShowing) {
+                liveDesktopOverlayManager.hide()
+            }
+            if (liveTalkSimpleOverlayManager.isShowing) {
+                liveTalkSimpleOverlayManager.hide()
+            }
+        }
+        broadcastState()
+    }
+
     // ── Overlay passthrough ───────────────────────────────────────────
     fun showOverlay() {
+        if (settingsManager.settings.presetEnabled) {
+            Toast.makeText(this, "Preset sedang aktif. Matikan preset untuk mengatur overlay.", Toast.LENGTH_SHORT).show()
+            return
+        }
         val config = settingsManager.getOverlayConfig("player")
         overlayManager.show(config.x, config.y)
         overlayManager.applyConfig(config.x, config.y, config.scale)
@@ -1040,6 +1108,10 @@ class PlayerForegroundService : Service() {
     val overlayVisible get() = overlayManager.isShowing
 
     fun toggleQueueOverlay() {
+        if (settingsManager.settings.presetEnabled) {
+            Toast.makeText(this, "Preset sedang aktif. Matikan preset untuk mengatur overlay.", Toast.LENGTH_SHORT).show()
+            return
+        }
         if (queueOverlayManager.isShowing) queueOverlayManager.hide()
         else showQueueOverlay()
     }
@@ -1067,6 +1139,10 @@ class PlayerForegroundService : Service() {
 
     // ── Lyrics overlay ────────────────────────────────────────────────
     fun toggleLyricsOverlay() {
+        if (settingsManager.settings.presetEnabled) {
+            Toast.makeText(this, "Preset sedang aktif. Matikan preset untuk mengatur overlay.", Toast.LENGTH_SHORT).show()
+            return
+        }
         if (lyricsOverlayManager.isShowing) {
             lyricsOverlayManager.hide()
         } else {
@@ -1080,6 +1156,10 @@ class PlayerForegroundService : Service() {
 
     // ── Chat overlay ──────────────────────────────────────────────────
     fun toggleChatOverlay() {
+        if (settingsManager.settings.presetEnabled) {
+            Toast.makeText(this, "Preset sedang aktif. Matikan preset untuk mengatur overlay.", Toast.LENGTH_SHORT).show()
+            return
+        }
         if (chatOverlayManager.isShowing) chatOverlayManager.hide()
         else showChatOverlay()
         broadcastState()
@@ -1332,6 +1412,10 @@ class PlayerForegroundService : Service() {
     }
 
     fun toggleNotifOverlay() {
+        if (settingsManager.settings.presetEnabled) {
+            Toast.makeText(this, "Preset sedang aktif. Matikan preset untuk mengatur overlay.", Toast.LENGTH_SHORT).show()
+            return
+        }
         val newState = !settingsManager.settings.notifEnabled
         settingsManager.settings.notifEnabled = newState
         settingsManager.saveSettings()
@@ -1401,6 +1485,10 @@ class PlayerForegroundService : Service() {
     val followOverlayVisible get() = followOverlayManager.isShowing
 
     fun toggleJoinOverlay() {
+        if (settingsManager.settings.presetEnabled) {
+            Toast.makeText(this, "Preset sedang aktif. Matikan preset untuk mengatur overlay.", Toast.LENGTH_SHORT).show()
+            return
+        }
         val newState = !settingsManager.settings.joinEnabled
         settingsManager.settings.joinEnabled = newState
         settingsManager.saveSettings()
@@ -1410,6 +1498,10 @@ class PlayerForegroundService : Service() {
     }
 
     fun toggleLikeOverlay() {
+        if (settingsManager.settings.presetEnabled) {
+            Toast.makeText(this, "Preset sedang aktif. Matikan preset untuk mengatur overlay.", Toast.LENGTH_SHORT).show()
+            return
+        }
         val newState = !settingsManager.settings.likeEnabled
         settingsManager.settings.likeEnabled = newState
         settingsManager.saveSettings()
@@ -1419,6 +1511,10 @@ class PlayerForegroundService : Service() {
     }
 
     fun toggleFollowOverlay() {
+        if (settingsManager.settings.presetEnabled) {
+            Toast.makeText(this, "Preset sedang aktif. Matikan preset untuk mengatur overlay.", Toast.LENGTH_SHORT).show()
+            return
+        }
         val newState = !settingsManager.settings.followEnabled
         settingsManager.settings.followEnabled = newState
         settingsManager.saveSettings()
@@ -1493,6 +1589,135 @@ class PlayerForegroundService : Service() {
         followOverlayManager.showFollow("Preview", null, isDummy = true, persistent = persistent)
         followOverlayManager.applyConfig(config.x, config.y, config.scale)
         if (!persistent) notifOverlayManager.playNotificationSound("follow")
+    }
+
+    // ── Demo / Test Mode ────────────────────────────────────────────────
+    fun testDemoChat(customMessage: String? = null) {
+        if (!chatOverlayManager.isShowing) {
+            showChatOverlay()
+        }
+        val message = customMessage ?: "Pesan chat demo untuk pengujian layout 💬"
+        val chat = TikTokChat(
+            uniqueId = "demo_user",
+            nickname = "Tester Demo",
+            comment = message,
+            commandType = TikTokChat.CommandType.NONE
+        )
+        handleTikTokChat(chat)
+    }
+
+    fun testDemoGift() {
+        serviceScope.launch(Dispatchers.Main) {
+            runGiftDemoInternal()
+        }
+    }
+
+    private suspend fun runGiftDemoInternal() {
+        val customGifts = settingsManager.settings.giftSounds
+        if (customGifts.isNotEmpty()) {
+            for (i in customGifts.indices) {
+                val config = customGifts[i]
+                val giftName = config.giftName
+                val giftIdInt = config.giftId.toIntOrNull()
+
+                broadcastSystemChat("Donatur Demo mengirim Gift $giftName x1")
+                notifOverlayManager.showNotification(
+                    userName = "Donatur Demo",
+                    action = "mengirim Gift $giftName x1",
+                    type = "gift",
+                    isDummy = false,
+                    giftName = giftName,
+                    giftId = giftIdInt
+                )
+                if (liveDesktopOverlayManager.isShowing) {
+                    liveDesktopOverlayManager.showGiftOrNotif("Donatur Demo", "mengirim Gift $giftName x1")
+                }
+                if (liveTalkSimpleOverlayManager.isShowing) {
+                    liveTalkSimpleOverlayManager.addOrUpdateRankUser("Donatur Demo", 100)
+                }
+                if (customGifts.size > 1) {
+                    delay(2500)
+                }
+            }
+        } else {
+            broadcastSystemChat("Donatur Demo mengirim Gift Rose x10")
+            notifOverlayManager.showNotification(
+                userName = "Donatur Demo",
+                action = "mengirim Gift Rose x10",
+                type = "gift",
+                isDummy = false,
+                giftName = "Rose",
+                giftId = 5655
+            )
+            if (liveDesktopOverlayManager.isShowing) {
+                liveDesktopOverlayManager.showGiftOrNotif("Donatur Demo", "mengirim Gift Rose x10")
+            }
+            if (liveTalkSimpleOverlayManager.isShowing) {
+                liveTalkSimpleOverlayManager.addOrUpdateRankUser("Donatur Demo", 100)
+            }
+        }
+    }
+
+    fun testDemoShare() {
+        broadcastSystemChat("User Demo membagikan live")
+        notifOverlayManager.showNotification(
+            userName = "User Demo",
+            action = "membagikan live",
+            type = "share",
+            isDummy = false
+        )
+        if (liveDesktopOverlayManager.isShowing) {
+            liveDesktopOverlayManager.showGiftOrNotif("User Demo", "membagikan live")
+        }
+    }
+
+    fun testDemoLike() {
+        likeOverlayManager.showLike("User Demo", 15, null, isDummy = false)
+        if (liveDesktopOverlayManager.isShowing) {
+            liveDesktopOverlayManager.updateLikes("15")
+        }
+    }
+
+    fun testDemoJoin() {
+        joinOverlayManager.showJoin("User Demo", null, isDummy = false)
+        notifOverlayManager.playNotificationSound("join")
+    }
+
+    fun testDemoFollow() {
+        followOverlayManager.showFollow("User Demo", null, isDummy = false)
+        notifOverlayManager.playNotificationSound("follow")
+    }
+
+    fun runFullDemoTest() {
+        val s = settingsManager.settings
+        val wasNotifEnabled = s.notifEnabled || notifOverlayManager.isShowing
+        val wasJoinEnabled = s.joinEnabled || joinOverlayManager.isShowing
+        val wasLikeEnabled = s.likeEnabled || likeOverlayManager.isShowing
+        val wasFollowEnabled = s.followEnabled || followOverlayManager.isShowing
+        val wasChatShowing = chatOverlayManager.isShowing
+
+        serviceScope.launch(Dispatchers.Main) {
+            testDemoJoin()
+            delay(1500)
+            testDemoFollow()
+            delay(1500)
+            testDemoLike()
+            delay(1500)
+            testDemoChat("Halo! Ini tes chat otomatis dalam mode demo 🚀")
+            delay(1500)
+            testDemoShare()
+            delay(1500)
+            runGiftDemoInternal()
+            delay(3500)
+
+            // Restore overlays so none end up OFF
+            if (wasNotifEnabled) showNotifDummy(persistent = true)
+            if (wasJoinEnabled) showJoinDummy(persistent = true)
+            if (wasLikeEnabled) showLikeDummy(persistent = true)
+            if (wasFollowEnabled) showFollowDummy(persistent = true)
+            if (wasChatShowing) showChatDummy(persistent = true)
+            broadcastState()
+        }
     }
 
     fun showWidthPreview(key: String, widthDp: Int) {
@@ -1625,6 +1850,9 @@ class PlayerForegroundService : Service() {
             "like_visible"      to likeOverlayManager.isShowing,
             "follow_visible"    to followOverlayManager.isShowing,
             "voice_visible"     to voiceOverlayManager.isShowing,
+            "preset_enabled"    to s.presetEnabled,
+            "active_preset"     to (s.activePreset ?: ""),
+            "live_desktop_visible" to liveDesktopOverlayManager.isShowing,
             "join_enabled"      to s.joinEnabled,
             "like_enabled"      to s.likeEnabled,
             "follow_enabled"    to s.followEnabled,
@@ -1947,6 +2175,8 @@ class PlayerForegroundService : Service() {
                 ame.project.kanae.analytics.LiveAnalyticsManager.getInstance(this@PlayerForegroundService)
                     .trackLike(nick, count)
                 if (s.likeEnabled && System.currentTimeMillis() - tiktokConnectTime >= 5000) likeOverlayManager.showLike(nick, count, profile)
+                if (liveDesktopOverlayManager.isShowing) liveDesktopOverlayManager.updateLikes("$count")
+                if (liveTalkSimpleOverlayManager.isShowing) liveTalkSimpleOverlayManager.addOrUpdateRankUser(nick, count)
 
                 // Notify AIDL
                 val n = remoteCallbacks.beginBroadcast()
@@ -1992,6 +2222,8 @@ class PlayerForegroundService : Service() {
                 if (s.notifEnabled && System.currentTimeMillis() - tiktokConnectTime >= 5000) {
                     notifOverlayManager.showNotification(nick, "mengirim $gift x$count", "gift", giftIconUrl = iconUrl, giftName = gift, giftId = giftId)
                 }
+                if (liveDesktopOverlayManager.isShowing) liveDesktopOverlayManager.showGiftOrNotif(nick, "mengirim $gift x$count")
+                if (liveTalkSimpleOverlayManager.isShowing) liveTalkSimpleOverlayManager.addOrUpdateRankUser(nick, count * 10)
 
                 // Notify AIDL Callbacks
                 val n = remoteCallbacks.beginBroadcast()
@@ -2007,6 +2239,7 @@ class PlayerForegroundService : Service() {
                     .trackShare(nick)
                 broadcastSystemChat("$nick membagikan live")
                 if (s.notifEnabled && System.currentTimeMillis() - tiktokConnectTime >= 5000) notifOverlayManager.showNotification(nick, "membagikan live", "share")
+                if (liveDesktopOverlayManager.isShowing) liveDesktopOverlayManager.showGiftOrNotif(nick, "membagikan live")
 
                 // Notify AIDL
                 val n = remoteCallbacks.beginBroadcast()

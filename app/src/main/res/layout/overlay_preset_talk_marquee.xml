@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/live_talk_marquee_container"
+    android:layout_width="match_parent"
+    android:layout_height="32dp"
+    android:background="@drawable/bg_live_talk_marquee_bar"
+    android:clipChildren="false"
+    android:clipToPadding="false"
+    android:paddingHorizontal="10dp"
+    android:paddingVertical="4dp">
+
+    <TextView
+        android:id="@+id/live_talk_tv_marquee"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_gravity="center_vertical"
+        android:ellipsize="marquee"
+        android:focusable="true"
+        android:focusableInTouchMode="true"
+        android:fontFamily="sans-serif-medium"
+        android:marqueeRepeatLimit="marquee_forever"
+        android:scrollHorizontally="true"
+        android:singleLine="true"
+        android:text="Salam kenal semuanya! Jangan lupa Tap-tap layar &amp; Klik Follow ya"
+        android:textColor="#FFFFFF"
+        android:textSize="13sp"
+        android:textStyle="bold" />
+</FrameLayout>

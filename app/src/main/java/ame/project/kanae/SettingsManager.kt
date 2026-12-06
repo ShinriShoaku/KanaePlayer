@@ -78,6 +78,35 @@ data class AppSettings(
     var likeEnabled: Boolean = true,
     var followEnabled: Boolean = false,
     var voiceEnabled: Boolean = false,
+
+    var presetEnabled: Boolean = false,
+    var activePreset: String? = null,
+    var liveDesktopHeaderXRatio: Float = 0.04f,
+    var liveDesktopHeaderYRatio: Float = 0.04f,
+    var liveDesktopGiftXRatio: Float = 0.04f,
+    var liveDesktopGiftYRatio: Float = 0.11f,
+    var liveDesktopMusicXRatio: Float = 0.65f,
+    var liveDesktopMusicYRatio: Float = 0.04f,
+    var liveDesktopChatXRatio: Float = 0.04f,
+    var liveDesktopChatYRatio: Float = 0.52f,
+    var liveDesktopBottomBarXRatio: Float = 0.04f,
+    var liveDesktopBottomBarYRatio: Float = 0.82f,
+    var liveDesktopScale: Float = 1.0f,
+
+    var liveTalkMarqueeXRatio: Float = 0.04f,
+    var liveTalkMarqueeYRatio: Float = 0.02f,
+    var liveTalkRankXRatio: Float = 0.58f,
+    var liveTalkRankYRatio: Float = 0.12f,
+    var liveTalkMusicXRatio: Float = 0.04f,
+    var liveTalkMusicYRatio: Float = 0.52f,
+    var liveTalkGifXRatio: Float = 0.65f,
+    var liveTalkGifYRatio: Float = 0.62f,
+    var liveTalkScale: Float = 1.0f,
+    var liveTalkMarqueeScale: Float = 1.0f,
+    var liveTalkRankScale: Float = 1.0f,
+    var liveTalkMusicScale: Float = 1.0f,
+    var liveTalkGifScale: Float = 1.0f,
+    var liveTalkMarqueeText: String = "Salam kenal semuanya! Jangan lupa Tap-tap layar & Klik Follow ya",
     
     var chatMaxLines: Int = 5,
     var chatTransparent: Boolean = true,
@@ -127,7 +156,7 @@ data class AppSettings(
 
     var customWebConfigs: MutableList<CustomOverlayConfig> = mutableListOf(),
     var giftSounds: MutableList<GiftSoundConfig> = mutableListOf(),
-    var quickOverlayPosition: String = "BOTTOM_RIGHT",
+    var quickOverlayPosition: String = "BOTTOM",
     var quickOverlayMappingsJson: String = "",
     var keyboardMappingJson: String = ""
 )
@@ -156,7 +185,10 @@ class SettingsManager private constructor(context: Context) {
             try {
                 val json = settingsFile.readText()
                 settings = gson.fromJson(json, AppSettings::class.java) ?: AppSettings()
-                Log.d("SettingsManager", "Settings loaded from JSON")
+                // Preset active state is runtime-only; automatically reset to false on reboot/restart
+                settings.presetEnabled = false
+                settings.activePreset = null
+                Log.d("SettingsManager", "Settings loaded from JSON (preset status reset to disabled)")
             } catch (e: Exception) {
                 Log.e("SettingsManager", "Error loading settings: ${e.message}")
                 settings = AppSettings()
@@ -257,7 +289,7 @@ class SettingsManager private constructor(context: Context) {
         }
         val quickPrefs = appContext.getSharedPreferences("quick_overlay_prefs", Context.MODE_PRIVATE)
         quickPrefs.getString("mappings", null)?.let { settings.quickOverlayMappingsJson = it }
-        settings.quickOverlayPosition = quickPrefs.getString("position", "BOTTOM_RIGHT") ?: "BOTTOM_RIGHT"
+        settings.quickOverlayPosition = quickPrefs.getString("position", "BOTTOM") ?: "BOTTOM"
         appContext.getSharedPreferences("mapping_prefs", Context.MODE_PRIVATE).getString("key_mappings", null)?.let { settings.keyboardMappingJson = it }
         appContext.getSharedPreferences("gift_sounds_prefs", Context.MODE_PRIVATE).getString("gift_sounds_json", null)?.let {
             try { settings.giftSounds = com.google.gson.Gson().fromJson(it, object : com.google.gson.reflect.TypeToken<MutableList<GiftSoundConfig>>() {}.type) } catch (_: Exception) {}

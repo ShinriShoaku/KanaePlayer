@@ -461,6 +461,7 @@ class MainActivity : AppCompatActivity() {
         sections += Section(binding.tileChat, binding.hdrChat, binding.bodyChat, binding.tileConnect, false, 160)
         sections += Section(binding.tileConnect, binding.hdrConnect, binding.bodyConnect, binding.tileChat, false, 160)
         sections += Section(binding.tileLiveReport, binding.hdrLiveReport, binding.bodyLiveReport, null, true, 80)
+        sections += Section(binding.tileDemo, binding.hdrDemo, binding.bodyDemo, null, true, 96)
         sections += Section(binding.tileConfig, binding.hdrConfig, binding.bodyConfig, null, true, 96)
         sections.forEach { s ->
             styleHeader(s, false)
@@ -483,11 +484,13 @@ class MainActivity : AppCompatActivity() {
 
         // Efek tilt khas Windows Phone di tile lain & tombol
         listOf<View>(
-            binding.tileNowPlaying, binding.btnAdminList, binding.btnShowOverlays,
+            binding.tileNowPlaying, binding.btnAdminList, binding.btnShowOverlays, binding.btnPreset,
             binding.btnPlayPause, binding.btnSkip, binding.btnStop, binding.btnShuffle,
             binding.btnAddToQueue, binding.btnClearQueue, binding.btnConnectTiktok,
             binding.btnSaveSettings, binding.btnLangId, binding.btnLangEn, binding.btnGrantOverlay,
-            binding.btnDevNote, binding.btnFeedback, binding.btnExpandReportInfo, binding.btnOpenFullReport
+            binding.btnDevNote, binding.btnFeedback, binding.btnExpandReportInfo, binding.btnOpenFullReport,
+            binding.btnRunFullDemo, binding.btnTestChat, binding.btnTestGift, binding.btnTestShare,
+            binding.btnTestLike, binding.btnTestJoin, binding.btnTestFollow
         ).forEach { Metro.tilt(it) }
     }
 
@@ -646,6 +649,10 @@ class MainActivity : AppCompatActivity() {
             startActivity(Intent(this, AdminListActivity::class.java))
         }
 
+        binding.btnPreset.setOnClickListener {
+            startActivity(Intent(this, PresetActivity::class.java))
+        }
+
         binding.btnGrantOverlay.setOnClickListener { requestOverlayPermission() }
 
         binding.btnFeedback.setOnClickListener { showFeedbackDialog() }
@@ -733,6 +740,42 @@ class MainActivity : AppCompatActivity() {
             saveSettingsToPrefs(apiKey, username, limit, cmdConfig)
 
             snack("Configuration updated!")
+        }
+
+        binding.btnRunFullDemo.setOnClickListener {
+            if (!Settings.canDrawOverlays(this)) { requestOverlayPermission(); return@setOnClickListener }
+            service?.runFullDemoTest()
+            snack("Memulai Demo Test Lengkap...")
+        }
+        binding.btnTestChat.setOnClickListener {
+            if (!Settings.canDrawOverlays(this)) { requestOverlayPermission(); return@setOnClickListener }
+            service?.testDemoChat()
+            snack("Tes Chat Demo")
+        }
+        binding.btnTestGift.setOnClickListener {
+            if (!Settings.canDrawOverlays(this)) { requestOverlayPermission(); return@setOnClickListener }
+            service?.testDemoGift()
+            snack("Tes Gift & Sound Demo")
+        }
+        binding.btnTestShare.setOnClickListener {
+            if (!Settings.canDrawOverlays(this)) { requestOverlayPermission(); return@setOnClickListener }
+            service?.testDemoShare()
+            snack("Tes Share & Sound Demo")
+        }
+        binding.btnTestLike.setOnClickListener {
+            if (!Settings.canDrawOverlays(this)) { requestOverlayPermission(); return@setOnClickListener }
+            service?.testDemoLike()
+            snack("Tes Like Demo")
+        }
+        binding.btnTestJoin.setOnClickListener {
+            if (!Settings.canDrawOverlays(this)) { requestOverlayPermission(); return@setOnClickListener }
+            service?.testDemoJoin()
+            snack("Tes Join & Sound Demo")
+        }
+        binding.btnTestFollow.setOnClickListener {
+            if (!Settings.canDrawOverlays(this)) { requestOverlayPermission(); return@setOnClickListener }
+            service?.testDemoFollow()
+            snack("Tes Follow & Sound Demo")
         }
     }
 
@@ -1247,7 +1290,21 @@ class MainActivity : AppCompatActivity() {
         b.extraLikeSettings.cbLikeAnimation.setOnCheckedChangeListener { _, isChecked -> service?.updateLikeAnimationEnabled(isChecked) }
         b.extraChatSettings.cbStickerAnimation.setOnCheckedChangeListener { _, isChecked -> service?.updateStickerAnimationEnabled(isChecked) }
 
+        fun checkPresetActive(): Boolean {
+            if (settingsManager.settings.presetEnabled) {
+                val presetName = settingsManager.settings.activePreset ?: "Live"
+                Toast.makeText(
+                    this,
+                    "Preset \"$presetName\" sedang aktif. Matikan preset terlebih dahulu di Preset Gallery untuk mengatur overlay secara manual.",
+                    Toast.LENGTH_LONG
+                ).show()
+                return true
+            }
+            return false
+        }
+
         b.panelGrid.btnOverlay.setOnClickListener {
+            if (checkPresetActive()) return@setOnClickListener
             val svc = service ?: return@setOnClickListener
             Log.d("Kanae_UI", "[UI_CLICK] Player Overlay Toggle")
             if (!Settings.canDrawOverlays(this)) { requestOverlayPermission(); return@setOnClickListener }
@@ -1257,6 +1314,7 @@ class MainActivity : AppCompatActivity() {
         b.panelGrid.btnOverlay.setOnLongClickListener { openSettings("player", "Player"); true }
 
         b.panelGrid.btnQueueOverlay.setOnClickListener {
+            if (checkPresetActive()) return@setOnClickListener
             val svc = service ?: return@setOnClickListener
             if (!Settings.canDrawOverlays(this)) { requestOverlayPermission(); return@setOnClickListener }
             svc.toggleQueueOverlay()
@@ -1265,6 +1323,7 @@ class MainActivity : AppCompatActivity() {
         b.panelGrid.btnQueueOverlay.setOnLongClickListener { openSettings("queue", "Queue"); true }
 
         b.panelGrid.btnLyricsOverlay.setOnClickListener {
+            if (checkPresetActive()) return@setOnClickListener
             val svc = service ?: return@setOnClickListener
             if (!Settings.canDrawOverlays(this)) { requestOverlayPermission(); return@setOnClickListener }
             svc.toggleLyricsOverlay()
@@ -1273,6 +1332,7 @@ class MainActivity : AppCompatActivity() {
         b.panelGrid.btnLyricsOverlay.setOnLongClickListener { openSettings("lyrics", "Lyrics"); true }
 
         b.panelGrid.btnChatOverlay.setOnClickListener {
+            if (checkPresetActive()) return@setOnClickListener
             val svc = service ?: return@setOnClickListener
             Log.d("Kanae_UI", "[UI_CLICK] Chat Overlay Toggle")
             if (!Settings.canDrawOverlays(this)) { requestOverlayPermission(); return@setOnClickListener }
@@ -1282,6 +1342,7 @@ class MainActivity : AppCompatActivity() {
         b.panelGrid.btnChatOverlay.setOnLongClickListener { openSettings("chat", "Chat"); true }
 
         b.panelGrid.btnNotifOverlay.setOnClickListener {
+            if (checkPresetActive()) return@setOnClickListener
             val svc = service ?: return@setOnClickListener
             if (!Settings.canDrawOverlays(this)) { requestOverlayPermission(); return@setOnClickListener }
             svc.toggleNotifOverlay()
@@ -1290,6 +1351,7 @@ class MainActivity : AppCompatActivity() {
         b.panelGrid.btnNotifOverlay.setOnLongClickListener { openSettings("notif", "Notif"); true }
 
         b.panelGrid.btnJoinOverlay.setOnClickListener {
+            if (checkPresetActive()) return@setOnClickListener
             val svc = service ?: return@setOnClickListener
             if (!Settings.canDrawOverlays(this)) { requestOverlayPermission(); return@setOnClickListener }
             svc.toggleJoinOverlay()
@@ -1298,6 +1360,7 @@ class MainActivity : AppCompatActivity() {
         b.panelGrid.btnJoinOverlay.setOnLongClickListener { openSettings("join", "Join"); true }
 
         b.panelGrid.btnLikeOverlay.setOnClickListener {
+            if (checkPresetActive()) return@setOnClickListener
             val svc = service ?: return@setOnClickListener
             if (!Settings.canDrawOverlays(this)) { requestOverlayPermission(); return@setOnClickListener }
             svc.toggleLikeOverlay()
@@ -1306,6 +1369,7 @@ class MainActivity : AppCompatActivity() {
         b.panelGrid.btnLikeOverlay.setOnLongClickListener { openSettings("like", "Like"); true }
 
         b.panelGrid.btnFollowOverlay.setOnClickListener {
+            if (checkPresetActive()) return@setOnClickListener
             val svc = service ?: return@setOnClickListener
             if (!Settings.canDrawOverlays(this)) { requestOverlayPermission(); return@setOnClickListener }
             svc.toggleFollowOverlay()
@@ -1314,6 +1378,7 @@ class MainActivity : AppCompatActivity() {
         b.panelGrid.btnFollowOverlay.setOnLongClickListener { openSettings("follow", "Follow"); true }
 
         b.panelGrid.btnVoiceOverlay.setOnClickListener {
+            if (checkPresetActive()) return@setOnClickListener
             val svc = service ?: return@setOnClickListener
             if (!Settings.canDrawOverlays(this)) { requestOverlayPermission(); return@setOnClickListener }
             if (ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {

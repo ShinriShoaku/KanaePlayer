@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/live_talk_gif_container"
+    android:layout_width="110dp"
+    android:layout_height="140dp"
+    android:background="@drawable/bg_live_talk_rank_card"
+    android:clipChildren="false"
+    android:clipToPadding="false"
+    android:padding="4dp">
+
+    <!-- Dummy placeholder indicator when image is loading or missing -->
+    <LinearLayout
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="center"
+        android:gravity="center"
+        android:orientation="vertical">
+
+        <ImageView
+            android:layout_width="36dp"
+            android:layout_height="36dp"
+            android:contentDescription="Sticker Placeholder"
+            android:src="@android:drawable/ic_menu_gallery"
+            app:tint="#88FFFFFF" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:text="GIF Sticker"
+            android:textColor="#AAFFFFFF"
+            android:textSize="10sp"
+            android:textStyle="bold" />
+    </LinearLayout>
+
+    <ImageView
+        android:id="@+id/live_talk_iv_gif"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:contentDescription="Live Sticker"
+        android:scaleType="fitCenter"
+        android:src="@drawable/ump_image" />
+
+    <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="bottom|end"
+        android:background="@drawable/bg_chat_bubble_pill"
+        android:backgroundTint="#FE2C55"
+        android:paddingHorizontal="6dp"
+        android:paddingVertical="2dp"
+        android:text="LIVE Now"
+        android:textColor="#FFFFFF"
+        android:textSize="9sp"
+        android:textStyle="bold" />
+</FrameLayout>

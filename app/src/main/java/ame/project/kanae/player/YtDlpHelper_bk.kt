@@ -117,28 +117,6 @@ class YtDlpHelper_bk(private val context: Context) {
                             // playerRequestsPoToken=po  (BotGuard token valid untuk WEB player request)
                             return PoTokenResult(vd, "", po)
                         }
-
-                        // ANDROID: PRIMARY client untuk streamingData di NPE dev branch.
-                        // TIDAK inject PoToken — BotGuard token tidak valid untuk ANDROID GVS.
-                        // DroidGuard tidak tersedia dari WebView → biarkan tanpa token.
-                        // Token salah platform lebih buruk daripada tidak ada token sama sekali.
-                        override fun getAndroidClientPoToken(videoId: String?): PoTokenResult {
-                            val vd = downloader.getVisitorData() ?: ""
-                            Log.d(TAG, "PoTokenProvider ANDROID: no token (DroidGuard not available)")
-                            return PoTokenResult(vd, "", null)
-                        }
-
-                        // iOS: butuh iOSGuard → tidak inject
-                        override fun getIosClientPoToken(videoId: String?): PoTokenResult {
-                            val vd = downloader.getVisitorData() ?: ""
-                            return PoTokenResult(vd, "\\", null)
-                        }
-
-                        // WebEmbed: tidak butuh token
-                        override fun getWebEmbedClientPoToken(videoId: String?): PoTokenResult {
-                            val vd = downloader.getVisitorData() ?: ""
-                            return PoTokenResult(vd, "", null)
-                        }
                     })
 
                     newPipeReady = true

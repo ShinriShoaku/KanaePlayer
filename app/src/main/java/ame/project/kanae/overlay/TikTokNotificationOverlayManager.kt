@@ -207,42 +207,46 @@ class TikTokNotificationOverlayManager(private val context: Context) {
         tvAction?.text = action
 
         var imageUri = if (type == "gift") giftImageUri else shareImageUri
-        var audioUri: Uri? = null // Handled by playNotificationSound if needed
+        var audioUri: Uri? = null
 
-        if (type == "gift" && useCustomGiftSound) {
+        val giftInfo = if (type == "gift") findGiftInfo(giftName, giftId) else null
+        val effectiveGiftName = giftName ?: giftInfo?.name
+        val effectiveGiftId = giftId ?: giftInfo?.id
+        val effectiveIconUrl = giftIconUrl ?: giftInfo?.imageUrl
+
+        if (type == "gift") {
             val settingsManager = SettingsManager.getInstance(context)
             var customAudio: String? = null
-            
-            if (giftId != null && giftId != 0) {
-                val nameFromId = findGiftNameById(giftId)
+
+            if (effectiveGiftId != null && effectiveGiftId != 0) {
+                val nameFromId = findGiftNameById(effectiveGiftId)
                 if (nameFromId != null) {
-                    customAudio = settingsManager.settings.giftSounds.find { it.giftName == nameFromId.trim() }?.soundUri
+                    customAudio = settingsManager.settings.giftSounds.find { it.giftName.equals(nameFromId.trim(), ignoreCase = true) }?.soundUri
                 }
             }
-            
-            if (customAudio == null && giftName != null) {
-                customAudio = settingsManager.settings.giftSounds.find { it.giftName == giftName.trim() }?.soundUri
+
+            if (customAudio == null && effectiveGiftName != null) {
+                customAudio = settingsManager.settings.giftSounds.find { it.giftName.equals(effectiveGiftName.trim(), ignoreCase = true) }?.soundUri
             }
-            
+
             if (customAudio != null) {
                 audioUri = Uri.parse(customAudio)
             }
         }
 
-        ivImage?.let {
-            if (type == "gift" && useTiktokGiftIcon && !giftIconUrl.isNullOrEmpty()) {
-                Glide.with(context).load(giftIconUrl).into(it)
+        ivImage?.let { imgView ->
+            if (type == "gift" && !effectiveIconUrl.isNullOrEmpty()) {
+                Glide.with(context).load(effectiveIconUrl).into(imgView)
             } else if (imageUri != null) {
-                Glide.with(context).load(imageUri).into(it)
+                Glide.with(context).load(imageUri).into(imgView)
             } else {
-                it.setImageResource(android.R.drawable.ic_menu_gallery)
+                imgView.setImageResource(android.R.drawable.ic_menu_gallery)
             }
         }
 
         if (!isDummy) {
             if (type == "gift" && audioUri != null) {
-                // For custom gift sounds, play directly
-                playAudioInternal(audioUri, "gift_custom_$giftId")
+                playAudioInternal(audioUri, "gift_custom_${effectiveGiftId ?: effectiveGiftName}")
             } else {
                 playNotificationSound(type)
             }
@@ -325,21 +329,58 @@ class TikTokNotificationOverlayManager(private val context: Context) {
         displayDurationMs = duration * 1000L
     }
 
-    private var giftCache: Map<Int, String>? = null
+    data class GiftInfo(val id: Int, val name: String, val imageUrl: String?)
+
+    private var giftCache: MutableMap<Int, String>? = null
+    private var giftIconCache: MutableMap<String, String>? = null
+    private var giftIdByNameCache: MutableMap<String, Int>? = null
+
+    fun findGiftInfo(giftName: String?, giftId: Int?): GiftInfo? {
+        if (giftCache == null) loadGiftCache()
+        val name = giftName ?: (if (giftId != null) giftCache?.get(giftId) else null) ?: return null
+        val lowerName = name.lowercase().trim()
+        val id = giftId ?: giftIdByNameCache?.get(lowerName) ?: 0
+        val iconUrl = giftIconCache?.get(lowerName)
+        return GiftInfo(id, name, iconUrl)
+    }
+
     private fun findGiftNameById(id: Int): String? { if (giftCache == null) loadGiftCache(); return giftCache?.get(id) }
+
     private fun loadGiftCache() {
         val cache = mutableMapOf<Int, String>()
+        val iconCache = mutableMapOf<String, String>()
+        val idByNameCache = mutableMapOf<String, Int>()
         try {
             val inputStream = context.assets.open("tiktok_gifts.json")
             val reader = java.io.InputStreamReader(inputStream)
             val jsonObject = com.google.gson.Gson().fromJson(reader, com.google.gson.JsonObject::class.java)
             val giftsArray = jsonObject.getAsJsonArray("gifts")
             giftsArray.forEach {
-                val obj = it.asJsonObject; val name = obj.get("name")?.asString ?: "Gift"; val idElement = obj.get("id") ?: return@forEach
-                if (idElement.isJsonArray) { val ids = idElement.asJsonArray; for (i in 0 until ids.size()) cache[ids[i].asInt] = name }
-                else if (idElement.isJsonPrimitive) cache[idElement.asInt] = name
+                val obj = it.asJsonObject
+                val name = obj.get("name")?.asString ?: "Gift"
+                val imageUrl = obj.get("image_url")?.asString
+                val idElement = obj.get("id") ?: return@forEach
+
+                val lowerName = name.lowercase().trim()
+                if (!imageUrl.isNullOrBlank()) {
+                    iconCache[lowerName] = imageUrl
+                }
+
+                if (idElement.isJsonArray) {
+                    val ids = idElement.asJsonArray
+                    if (ids.size() > 0) {
+                        idByNameCache[lowerName] = ids[0].asInt
+                    }
+                    for (i in 0 until ids.size()) cache[ids[i].asInt] = name
+                } else if (idElement.isJsonPrimitive) {
+                    val singleId = idElement.asInt
+                    idByNameCache[lowerName] = singleId
+                    cache[singleId] = name
+                }
             }
             giftCache = cache
+            giftIconCache = iconCache
+            giftIdByNameCache = idByNameCache
         } catch (_: Exception) {}
     }
 

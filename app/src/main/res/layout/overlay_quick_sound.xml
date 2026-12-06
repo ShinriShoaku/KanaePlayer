@@ -4,92 +4,394 @@
     android:layout_width="match_parent"
     android:layout_height="wrap_content">
 
-    <!-- Minimized Bubble -->
+    <!-- Minimized Floating Bar (Vertical Rectangle Pill) -->
     <com.google.android.material.card.MaterialCardView
         android:id="@+id/btn_minimized"
-        android:layout_width="48dp"
-        android:layout_height="48dp"
+        android:layout_width="22dp"
+        android:layout_height="70dp"
         app:cardBackgroundColor="@color/teal"
-        app:cardCornerRadius="24dp"
+        app:cardCornerRadius="11dp"
         app:cardElevation="8dp"
-        app:strokeWidth="2.5dp"
-        app:strokeColor="#66FFFFFF">
+        app:strokeWidth="2dp"
+        app:strokeColor="#121212">
 
-        <ImageView
-            android:layout_width="24dp"
-            android:layout_height="24dp"
+        <View
+            android:layout_width="3.5dp"
+            android:layout_height="26dp"
             android:layout_gravity="center"
-            android:src="@drawable/media3_icon_playlist_add"
-            app:tint="@color/bg_dark"
-            android:contentDescription="Open" />
+            android:background="@drawable/bg_bottom_sheet_handle"
+            android:backgroundTint="@color/bg_dark" />
     </com.google.android.material.card.MaterialCardView>
 
-    <!-- Expanded Soundboard Container -->
+    <!-- Expanded Soundboard BottomSheet (White Theme) -->
     <com.google.android.material.card.MaterialCardView
         android:id="@+id/panel_expanded"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_gravity="center_horizontal"
-        android:layout_marginHorizontal="@dimen/quick_overlay_margin"
-        app:cardBackgroundColor="#F2121212"
+        android:layout_gravity="bottom|center_horizontal"
+        app:cardBackgroundColor="@color/white"
         app:cardCornerRadius="24dp"
         app:cardElevation="16dp"
-        app:strokeWidth="1.5dp"
-        app:strokeColor="#4D14B8A6"
+        app:strokeWidth="0dp"
         android:visibility="gone">
 
+        <!-- Normal Soundboard Content -->
         <LinearLayout
+            android:id="@+id/panel_normal_content"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical">
 
-            <RelativeLayout
+            <LinearLayout
+                android:id="@+id/bs_header_drag_area"
                 android:layout_width="match_parent"
-                android:layout_height="48dp"
-                android:paddingHorizontal="16dp"
-                android:background="#1A000000">
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:paddingBottom="8dp">
+
+                <!-- Bottom Sheet Handle Pill -->
+                <View
+                    android:layout_width="36dp"
+                    android:layout_height="4dp"
+                    android:layout_gravity="center_horizontal"
+                    android:layout_marginTop="12dp"
+                    android:layout_marginBottom="8dp"
+                    android:background="@drawable/bg_bottom_sheet_handle" />
+
+                <RelativeLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="36dp"
+                    android:paddingHorizontal="20dp">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_centerVertical="true"
+                        android:layout_alignParentStart="true"
+                        android:layout_toStartOf="@id/header_action_buttons"
+                        android:text="QUICK OVERLAY"
+                        android:textColor="#121212"
+                        android:textStyle="bold"
+                        android:textSize="12sp"
+                        android:letterSpacing="0.08"
+                        android:singleLine="true"
+                        android:ellipsize="end" />
+
+                    <LinearLayout
+                        android:id="@+id/header_action_buttons"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_alignParentEnd="true"
+                        android:layout_centerVertical="true"
+                        android:orientation="horizontal"
+                        android:gravity="center_vertical">
+
+                        <!-- Stardust Effect Button -->
+                        <com.google.android.material.card.MaterialCardView
+                            android:id="@+id/btn_effect_stardust"
+                            android:layout_width="32dp"
+                            android:layout_height="32dp"
+                            android:layout_marginEnd="6dp"
+                            app:cardBackgroundColor="#F4F4F6"
+                            app:cardCornerRadius="16dp"
+                            app:cardElevation="0dp"
+                            app:strokeWidth="1dp"
+                            app:strokeColor="#E0E0E6"
+                            android:clickable="true"
+                            android:focusable="true">
+
+                            <ImageView
+                                android:layout_width="18dp"
+                                android:layout_height="18dp"
+                                android:layout_gravity="center"
+                                android:src="@drawable/ic_effect_stardust"
+                                app:tint="#FF9800"
+                                android:contentDescription="Stardust Effect" />
+                        </com.google.android.material.card.MaterialCardView>
+
+                        <!-- Snow Effect Button -->
+                        <com.google.android.material.card.MaterialCardView
+                            android:id="@+id/btn_effect_snow"
+                            android:layout_width="32dp"
+                            android:layout_height="32dp"
+                            android:layout_marginEnd="6dp"
+                            app:cardBackgroundColor="#F4F4F6"
+                            app:cardCornerRadius="16dp"
+                            app:cardElevation="0dp"
+                            app:strokeWidth="1dp"
+                            app:strokeColor="#E0E0E6"
+                            android:clickable="true"
+                            android:focusable="true">
+
+                            <ImageView
+                                android:layout_width="18dp"
+                                android:layout_height="18dp"
+                                android:layout_gravity="center"
+                                android:src="@drawable/ic_effect_snow"
+                                app:tint="#03A9F4"
+                                android:contentDescription="Snow Effect" />
+                        </com.google.android.material.card.MaterialCardView>
+
+                        <!-- Bubbles Effect Button -->
+                        <com.google.android.material.card.MaterialCardView
+                            android:id="@+id/btn_effect_bubbles"
+                            android:layout_width="32dp"
+                            android:layout_height="32dp"
+                            android:layout_marginEnd="6dp"
+                            app:cardBackgroundColor="#F4F4F6"
+                            app:cardCornerRadius="16dp"
+                            app:cardElevation="0dp"
+                            app:strokeWidth="1dp"
+                            app:strokeColor="#E0E0E6"
+                            android:clickable="true"
+                            android:focusable="true">
+
+                            <ImageView
+                                android:layout_width="18dp"
+                                android:layout_height="18dp"
+                                android:layout_gravity="center"
+                                android:src="@drawable/ic_effect_bubbles"
+                                app:tint="#E91E63"
+                                android:contentDescription="Bubbles Effect" />
+                        </com.google.android.material.card.MaterialCardView>
+
+                        <!-- AFK Button -->
+                        <com.google.android.material.card.MaterialCardView
+                            android:id="@+id/btn_overlay_afk"
+                            android:layout_width="32dp"
+                            android:layout_height="32dp"
+                            android:layout_marginEnd="6dp"
+                            app:cardBackgroundColor="#F4F4F6"
+                            app:cardCornerRadius="16dp"
+                            app:cardElevation="0dp"
+                            app:strokeWidth="1dp"
+                            app:strokeColor="#E0E0E6"
+                            android:clickable="true"
+                            android:focusable="true">
+
+                            <ImageView
+                                android:layout_width="20dp"
+                                android:layout_height="20dp"
+                                android:layout_gravity="center"
+                                android:src="@drawable/afk"
+                                android:scaleType="fitCenter"
+                                android:contentDescription="AFK Overlay" />
+                        </com.google.android.material.card.MaterialCardView>
+
+                        <!-- Bentar Button -->
+                        <com.google.android.material.card.MaterialCardView
+                            android:id="@+id/btn_overlay_bentar"
+                            android:layout_width="32dp"
+                            android:layout_height="32dp"
+                            android:layout_marginEnd="6dp"
+                            app:cardBackgroundColor="#F4F4F6"
+                            app:cardCornerRadius="16dp"
+                            app:cardElevation="0dp"
+                            app:strokeWidth="1dp"
+                            app:strokeColor="#E0E0E6"
+                            android:clickable="true"
+                            android:focusable="true">
+
+                            <ImageView
+                                android:id="@+id/iv_bentar_icon"
+                                android:layout_width="20dp"
+                                android:layout_height="20dp"
+                                android:layout_gravity="center"
+                                android:src="@drawable/bentar"
+                                android:scaleType="fitCenter"
+                                android:contentDescription="Bentar GIF Overlay" />
+                        </com.google.android.material.card.MaterialCardView>
+
+                        <!-- Toggle Overlay Status (Disable) Button -->
+                        <com.google.android.material.card.MaterialCardView
+                            android:id="@+id/btn_toggle_overlay_status"
+                            android:layout_width="32dp"
+                            android:layout_height="32dp"
+                            app:cardBackgroundColor="#FFEEEF"
+                            app:cardCornerRadius="16dp"
+                            app:cardElevation="0dp"
+                            app:strokeWidth="1dp"
+                            app:strokeColor="#FFCDD2"
+                            android:clickable="true"
+                            android:focusable="true">
+
+                            <ImageView
+                                android:layout_width="18dp"
+                                android:layout_height="18dp"
+                                android:layout_gravity="center"
+                                android:src="@drawable/ic_power_overlay"
+                                app:tint="#D32F2F"
+                                android:contentDescription="Disable Overlay" />
+                        </com.google.android.material.card.MaterialCardView>
+
+                    </LinearLayout>
+
+                </RelativeLayout>
+
+                <androidx.recyclerview.widget.RecyclerView
+                    android:id="@+id/rv_sound_buttons"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:maxHeight="300dp"
+                    android:paddingHorizontal="12dp"
+                    android:paddingVertical="4dp"
+                    android:overScrollMode="never" />
 
                 <TextView
+                    android:id="@+id/tv_empty_hint"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center"
+                    android:text="Add sounds in settings"
+                    android:textColor="#888888"
+                    android:textSize="11sp"
+                    android:paddingBottom="16dp"
+                    android:visibility="gone" />
+
+            </LinearLayout>
+        </LinearLayout>
+
+        <!-- Settings Edit Panel (Shown inside BottomSheet when editing an overlay) -->
+        <LinearLayout
+            android:id="@+id/panel_settings"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:paddingHorizontal="20dp"
+            android:paddingTop="12dp"
+            android:paddingBottom="16dp"
+            android:visibility="gone">
+
+            <!-- Bottom Sheet Handle Pill (Locked state visual indicator) -->
+            <View
+                android:layout_width="36dp"
+                android:layout_height="4dp"
+                android:layout_gravity="center_horizontal"
+                android:layout_marginBottom="12dp"
+                android:background="@drawable/bg_bottom_sheet_handle" />
+
+            <!-- Header Row: Title & Save Button -->
+            <RelativeLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="12dp">
+
+                <TextView
+                    android:id="@+id/tv_settings_title"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_centerVertical="true"
-                    android:text="QUICK CUSTOM OVERLAY"
-                    android:textColor="@color/teal"
+                    android:layout_alignParentStart="true"
+                    android:layout_toStartOf="@id/btn_save_settings"
+                    android:text="OVERLAY SETTINGS"
+                    android:textColor="#121212"
                     android:textStyle="bold"
-                    android:textSize="11sp"
-                    android:letterSpacing="0.1" />
+                    android:textSize="13sp"
+                    android:letterSpacing="0.08"
+                    android:singleLine="true"
+                    android:ellipsize="end" />
 
-                <ImageButton
-                    android:id="@+id/btn_close"
-                    android:layout_width="32dp"
-                    android:layout_height="32dp"
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btn_save_settings"
+                    android:layout_width="wrap_content"
+                    android:layout_height="36dp"
                     android:layout_alignParentEnd="true"
                     android:layout_centerVertical="true"
-                    android:src="@android:drawable/ic_menu_close_clear_cancel"
-                    android:background="?attr/selectableItemBackgroundBorderless"
-                    app:tint="@color/red"
-                    android:alpha="0.8"
-                    android:contentDescription="Close" />
+                    android:text="SAVE"
+                    android:textColor="@color/white"
+                    android:textSize="12sp"
+                    android:textStyle="bold"
+                    app:backgroundTint="@color/teal"
+                    app:cornerRadius="18dp"
+                    android:paddingHorizontal="16dp"
+                    android:insetTop="0dp"
+                    android:insetBottom="0dp" />
             </RelativeLayout>
 
-            <androidx.recyclerview.widget.RecyclerView
-                android:id="@+id/rv_sound_buttons"
+            <!-- Reaction Text Input Field -->
+            <EditText
+                android:id="@+id/et_edit_reaction_text"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:maxHeight="250dp"
-                android:padding="8dp"
-                android:overScrollMode="never" />
+                android:background="#F4F4F6"
+                android:hint="Overlay Text (e.g. UWAA)"
+                android:textColor="#121212"
+                android:textColorHint="#888888"
+                android:textSize="13sp"
+                android:paddingHorizontal="14dp"
+                android:paddingVertical="10dp"
+                android:singleLine="true"
+                android:layout_marginBottom="12dp"
+                android:importantForAutofill="no"
+                android:inputType="text" />
 
-            <TextView
-                android:id="@+id/tv_empty_hint"
+            <!-- Zoom / Scale Controls Row -->
+            <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:gravity="center"
-                android:text="Add sounds in settings"
-                android:textColor="@color/text_secondary"
-                android:textSize="10sp"
-                android:paddingBottom="16dp"
-                android:visibility="gone" />
+                android:orientation="horizontal"
+                android:gravity="center_vertical"
+                android:background="#F4F4F6"
+                android:paddingHorizontal="10dp"
+                android:paddingVertical="6dp"
+                android:layout_marginBottom="10dp">
+
+                <ImageButton
+                    android:id="@+id/btn_edit_zoom_out"
+                    android:layout_width="32dp"
+                    android:layout_height="32dp"
+                    android:background="?attr/selectableItemBackgroundBorderless"
+                    android:contentDescription="Zoom Out"
+                    android:src="@drawable/ic_zoom_out"
+                    app:tint="#121212" />
+
+                <SeekBar
+                    android:id="@+id/seek_edit_scale"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:max="250"
+                    android:progressTint="@color/teal"
+                    android:thumbTint="@color/teal" />
+
+                <TextView
+                    android:id="@+id/tv_edit_scale_value"
+                    android:layout_width="44dp"
+                    android:layout_height="wrap_content"
+                    android:gravity="center"
+                    android:text="1.0x"
+                    android:textColor="#121212"
+                    android:textSize="12sp"
+                    android:textStyle="bold" />
+
+                <ImageButton
+                    android:id="@+id/btn_edit_zoom_in"
+                    android:layout_width="32dp"
+                    android:layout_height="32dp"
+                    android:background="?attr/selectableItemBackgroundBorderless"
+                    android:contentDescription="Zoom In"
+                    android:src="@drawable/ic_zoom_in"
+                    app:tint="#121212" />
+            </LinearLayout>
+
+            <!-- Bottom Row: Edit Full Details Option -->
+            <RelativeLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content">
+
+                <TextView
+                    android:id="@+id/btn_edit_full_details"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_alignParentEnd="true"
+                    android:text="More Options..."
+                    android:textColor="@color/teal"
+                    android:textSize="11sp"
+                    android:textStyle="bold"
+                    android:padding="6dp"
+                    android:clickable="true"
+                    android:focusable="true" />
+            </RelativeLayout>
 
         </LinearLayout>
     </com.google.android.material.card.MaterialCardView>

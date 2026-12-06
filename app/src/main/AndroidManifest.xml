@@ -17,6 +17,7 @@
     <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE"
         android:maxSdkVersion="32" />
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
 
     <queries>
         <package android:name="ame.project.nlstudio" />
@@ -93,6 +94,29 @@
         <activity
             android:name=".analytics.LiveReportActivity"
             android:label="Report Analitik Live"
+            android:theme="@style/Theme.YTTikTokPlayer"
+            android:exported="false" />
+
+        <activity
+            android:name=".PresetActivity"
+            android:label="Preset Gallery"
+            android:theme="@style/Theme.YTTikTokPlayer"
+            android:exported="false" />
+
+        <activity
+            android:name=".PresetLiveActivity"
+            android:label="Pengaturan Posisi Preset"
+            android:theme="@style/Theme.YTTikTokPlayer"
+            android:exported="false" />
+        <activity
+            android:name=".PresetLiveTalkSimpleActivity"
+            android:label="liveTalk Simple Canvas"
+            android:theme="@style/Theme.YTTikTokPlayer"
+            android:exported="false" />
+
+        <activity
+            android:name=".UpdateActivity"
+            android:label="Pembaruan Aplikasi"
             android:theme="@style/Theme.YTTikTokPlayer"
             android:exported="false" />
         <!-- ─── Foreground Service ────────────────────────────── -->

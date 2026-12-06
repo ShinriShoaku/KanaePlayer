@@ -1,5 +1,18 @@
 # Changelog - KanaePlayer
 
+## [12.6.2] - 2026-11-01
+
+### 🎵 Music Player Improvements & Fixes
+- **Music Player Fixes**: Memperbaiki masalah pada music player untuk meningkatkan stabilitas dan kelancaran pemutaran musik.
+
+### ✨ New Features & Improvements
+- **Demo Mode**: Menambahkan fitur demo untuk memudahkan uji coba dan pengujian fungsionalitas aplikasi.
+- **Preset (Experimental)**: Menambahkan fitur preset (eksperimental) untuk konfigurasi cepat dan kustomisasi.
+- **App Update Feature**: Menambahkan fitur pembaruan aplikasi (update app) secara langsung untuk mendapatkan versi terbaru dengan mudah.
+
+### 🐞 Bug Fixes & Stability
+- **Small Fixes**: Berbagai perbaikan kecil pada antarmuka dan stabilitas sistem secara umum.
+
 ## [12.5.2] - 2026-10-25
 
 ### 📊 New Features & Analytics

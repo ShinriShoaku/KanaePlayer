@@ -1,0 +1,184 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/bg_dark"
+    android:orientation="vertical"
+    tools:context=".PresetLiveTalkSimpleActivity">
+
+    <!-- Top Header Bar -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="#1E1E2E"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingHorizontal="12dp"
+        android:paddingVertical="10dp">
+
+        <ImageButton
+            android:id="@+id/btnBack"
+            android:layout_width="36dp"
+            android:layout_height="36dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="Back"
+            android:src="@android:drawable/ic_menu_revert"
+            app:tint="@color/metro_cobalt" />
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:layout_marginStart="8dp"
+            android:layout_marginEnd="8dp"
+            android:orientation="vertical">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:ellipsize="end"
+                android:fontFamily="sans-serif-black"
+                android:maxLines="1"
+                android:text="liveTalk Simple Canvas"
+                android:textColor="@color/metro_cobalt"
+                android:textSize="16sp" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:text="Drag widgets inside the phone frame"
+                android:textColor="@color/text_secondary"
+                android:textSize="11sp" />
+        </LinearLayout>
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnReset"
+            style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+            android:layout_width="wrap_content"
+            android:layout_height="36dp"
+            android:layout_marginEnd="6dp"
+            android:paddingHorizontal="10dp"
+            android:text="Reset"
+            android:textColor="#FFB300"
+            android:textSize="11sp"
+            app:cornerRadius="8dp"
+            app:strokeColor="#FFB300" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnSave"
+            android:layout_width="wrap_content"
+            android:layout_height="36dp"
+            android:paddingHorizontal="12dp"
+            android:text="Save"
+            android:textSize="11sp"
+            app:backgroundTint="#00ABA9"
+            app:cornerRadius="8dp" />
+    </LinearLayout>
+
+    <!-- Scale Control Bar -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="#28283D"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingHorizontal="12dp"
+        android:paddingVertical="4dp">
+
+        <TextView
+            android:id="@+id/tvScaleLabel"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="🔍 Scale (All): 1.0x"
+            android:textColor="#FFFFFF"
+            android:textSize="11sp"
+            android:textStyle="bold" />
+
+        <SeekBar
+            android:id="@+id/seekScale"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:layout_marginHorizontal="6dp"
+            android:max="150"
+            android:progress="50" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnScaleReset"
+            style="@style/Widget.MaterialComponents.Button.TextButton"
+            android:layout_width="wrap_content"
+            android:layout_height="32dp"
+            android:paddingHorizontal="4dp"
+            android:text="1.0x"
+            android:textColor="#00ABA9"
+            android:textSize="11sp" />
+    </LinearLayout>
+
+    <!-- Outer Canvas Frame -->
+    <FrameLayout
+        android:id="@+id/frameCanvas"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:background="#12121F"
+        android:clipChildren="false"
+        android:clipToPadding="false"
+        android:padding="8dp">
+
+        <!-- Phone Screen Outline Frame ("Garis Putih Ukuran HP") -->
+        <FrameLayout
+            android:id="@+id/phoneScreenFrame"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:background="@drawable/bg_phone_frame_stroke"
+            android:clipChildren="false"
+            android:clipToPadding="false">
+
+            <!-- 1. Top Running Marquee Banner -->
+            <include
+                android:id="@+id/dragMarquee"
+                layout="@layout/overlay_preset_talk_marquee"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content" />
+
+            <!-- 2. Top Right Supporter Rank List -->
+            <include
+                android:id="@+id/dragRank"
+                layout="@layout/overlay_preset_talk_rank"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content" />
+
+            <!-- 3. Pink Music Player Card -->
+            <include
+                android:id="@+id/dragMusic"
+                layout="@layout/overlay_preset_talk_music"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content" />
+
+            <!-- 4. Bottom Right GIF Sticker -->
+            <include
+                android:id="@+id/dragGif"
+                layout="@layout/overlay_preset_talk_gif"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content" />
+
+        </FrameLayout>
+
+    </FrameLayout>
+
+    <!-- Bottom Notice Bar -->
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="#1E1E2E"
+        android:gravity="center"
+        android:padding="8dp"
+        android:text="📱 White frame represents your phone screen proportion."
+        android:textColor="#FFB300"
+        android:textSize="11sp" />
+
+</LinearLayout>

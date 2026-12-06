@@ -15,16 +15,22 @@ package ame.project.kanae
 
 import android.annotation.SuppressLint
 import android.content.Intent
+import android.os.Build
 import android.os.Bundle
 import android.util.Log
 import android.widget.ProgressBar
 import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.lifecycleScope
+import ame.project.kanae.model.UpdateData
 import ame.project.kanae.player.YtDlpHelper
+import com.google.gson.Gson
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import okhttp3.OkHttpClient
+import okhttp3.Request
+import java.util.concurrent.TimeUnit
 
 @SuppressLint("CustomSplashScreen")
 class SplashActivity : AppCompatActivity() {
@@ -41,18 +47,52 @@ class SplashActivity : AppCompatActivity() {
         val tvStatus = findViewById<TextView>(R.id.tvStatus)
         val tvVersion = findViewById<TextView>(R.id.tvVersion)
 
-        val versionName = try {
+        val currentVersionName = try {
             val pInfo = packageManager.getPackageInfo(packageName, 0)
             pInfo.versionName
         } catch (_: Exception) {
             "1.0.0"
         }
-        tvVersion.text = getString(R.string.version_format, versionName)
+        tvVersion.text = getString(R.string.version_format, currentVersionName)
+
+        val currentVersionCode = try {
+            val pInfo = packageManager.getPackageInfo(packageName, 0)
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                pInfo.longVersionCode.toInt()
+            } else {
+                @Suppress("DEPRECATION")
+                pInfo.versionCode
+            }
+        } catch (_: Exception) {
+            0
+        }
 
         val ytDlp = YtDlpHelper(this)
 
         lifecycleScope.launch {
-            // Kita inisialisasi yt-dlp di sini agar MainActivity tidak berat
+            // 1. Cek update terlebih dahulu
+            withContext(Dispatchers.Main) {
+                tvStatus.text = "Memeriksa pembaruan..."
+            }
+
+            val updateData = fetchUpdateData()
+            if (updateData != null && updateData.versionCode > currentVersionCode) {
+                Log.d("SplashActivity", "Pembaruan terdeteksi: v${updateData.versionName} (build ${updateData.versionCode})")
+                withContext(Dispatchers.Main) {
+                    UpdateActivity.start(
+                        this@SplashActivity,
+                        updateData.versionCode,
+                        updateData.versionName,
+                        updateData.forceUpdate,
+                        updateData.getEffectiveUpdateUrl(),
+                        updateData.changelog
+                    )
+                    finish()
+                }
+                return@launch
+            }
+
+            // 2. Inisialisasi yt-dlp jika tidak ada update baru
             val success = ytDlp.ensureInstalled(
                 onProgress = { progress ->
                     lifecycleScope.launch(Dispatchers.Main) {
@@ -87,8 +127,6 @@ class SplashActivity : AppCompatActivity() {
                             val intent = packageManager.getLaunchIntentForPackage("ame.project.nlstudio")
                             if (intent != null) {
                                 startActivity(intent)
-                                // Tetap ke MainActivity atau tunggu? 
-                                // Biasanya user ingin buka keduanya, tapi untuk sekarang kita lanjut ke Main setelah klik
                                 navigateToMain()
                             } else {
                                 Log.e("SplashActivity", "Launch intent for NL Studio is null")
@@ -101,7 +139,6 @@ class SplashActivity : AppCompatActivity() {
                             navigateToMain()
                         }
                         
-                        // Hentikan coroutine agar tidak otomatis pindah
                         return@withContext
                     }
                 }
@@ -111,6 +148,46 @@ class SplashActivity : AppCompatActivity() {
                 navigateToMain()
             }
         }
+    }
+
+    private suspend fun fetchUpdateData(): UpdateData? = withContext(Dispatchers.IO) {
+        val urls = listOf(
+            "https://raw.githubusercontent.com/ShinriShoaku/KanaePlayer/refs/heads/master/data_update.json",
+            "https://github.com/ShinriShoaku/KanaePlayer/raw/refs/heads/master/data_update.json",
+            "https://cdn.jsdelivr.net/gh/ShinriShoaku/KanaePlayer@master/data_update.json"
+        )
+
+        val client = OkHttpClient.Builder()
+            .connectTimeout(5, TimeUnit.SECONDS)
+            .readTimeout(5, TimeUnit.SECONDS)
+            .build()
+
+        val gson = Gson()
+
+        for (url in urls) {
+            try {
+                val request = Request.Builder()
+                    .url(url)
+                    .header("User-Agent", "KanaePlayer/1.0 (Android)")
+                    .header("Cache-Control", "no-cache")
+                    .build()
+
+                client.newCall(request).execute().use { response ->
+                    if (response.isSuccessful) {
+                        val body = response.body.string()
+                        if (body.isNotBlank()) {
+                            val item = gson.fromJson(body, UpdateData::class.java)
+                            if (item != null && item.versionCode > 0) {
+                                return@withContext item
+                            }
+                        }
+                    }
+                }
+            } catch (e: Exception) {
+                Log.w("SplashActivity", "Failed to fetch update data from $url: ${e.message}")
+            }
+        }
+        return@withContext null
     }
 
     private fun navigateToMain() {

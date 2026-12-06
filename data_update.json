@@ -1,6 +1,7 @@
 {
   "versionCode": 33,
-  "versionName": "14.5.4",
+  "versionName": "12.6.2",
   "forceUpdate": false,
-  "updateUrl": "https://example.com/downloads/app-v1.2.0.apk"
+  "updateUrl": "https://github.com/ShinriShoaku/KanaePlayer/releases/download/v12.6.2/Kanae-v12.6.2.apk",
+  "updateKlukai": "https://github.com/ShinriShoaku/KanaePlayer/releases/download/v12.6.2/Kanae-v12.6.2-klukai.apk"
 }

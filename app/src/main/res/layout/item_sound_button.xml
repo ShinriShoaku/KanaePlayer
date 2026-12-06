@@ -4,10 +4,10 @@
     android:layout_width="match_parent"
     android:layout_height="60dp"
     android:layout_margin="4dp"
-    app:cardBackgroundColor="#26FFFFFF"
+    app:cardBackgroundColor="#F4F4F6"
     app:cardCornerRadius="12dp"
     app:cardElevation="0dp"
-    app:strokeColor="#33FFFFFF"
+    app:strokeColor="#E0E0E6"
     app:strokeWidth="1dp"
     android:clickable="true"
     android:focusable="true"
@@ -25,14 +25,14 @@
             android:layout_height="20dp"
             android:src="@android:drawable/ic_lock_silent_mode_off"
             app:tint="@color/teal"
-            android:alpha="0.8" />
+            android:alpha="0.9" />
 
         <TextView
             android:id="@+id/tv_sound_label"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text="SOUND"
-            android:textColor="@color/white"
+            android:textColor="#121212"
             android:textSize="10sp"
             android:textStyle="bold"
             android:maxLines="1"

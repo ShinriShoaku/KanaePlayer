@@ -28,7 +28,6 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
-import com.google.android.material.button.MaterialButtonToggleGroup
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.snackbar.Snackbar
 import com.google.android.material.switchmaterial.SwitchMaterial
@@ -65,9 +64,6 @@ class QuickOverlayActivity : AppCompatActivity() {
 
     private lateinit var rvMappings: RecyclerView
     private lateinit var adapter: QuickOverlayAdapter
-    private lateinit var rvPreviewButtons: RecyclerView
-    private lateinit var previewPanel: View
-    private lateinit var previewMinimized: View
 
     private val mappings = mutableListOf<SoundMapping>()
     private lateinit var settingsManager: SettingsManager
@@ -115,24 +111,31 @@ class QuickOverlayActivity : AppCompatActivity() {
             withContext(Dispatchers.IO) {
                 loadMappings()
             }
-            setupPreview()
             setupControls()
             adapter.notifyDataSetChanged()
+            handleIntent(intent)
         }
     }
 
-    private fun setupPreview() {
-        val previewRoot = findViewById<View>(R.id.included_preview)
-        previewPanel = previewRoot.findViewById(R.id.panel_expanded)
-        previewMinimized = previewRoot.findViewById(R.id.btn_minimized)
-        rvPreviewButtons = previewRoot.findViewById(R.id.rv_sound_buttons)
-        
-        previewPanel.visibility = View.VISIBLE
-        previewMinimized.visibility = View.GONE
-        
-        val spanCount = resources.getInteger(R.integer.quick_overlay_span_count)
-        rvPreviewButtons.layoutManager = androidx.recyclerview.widget.GridLayoutManager(this, spanCount)
-        rvPreviewButtons.adapter = PreviewSoundAdapter()
+    override fun onNewIntent(intent: Intent?) {
+        super.onNewIntent(intent)
+        intent?.let { handleIntent(it) }
+    }
+
+    private fun handleIntent(intent: Intent) {
+        val editId = intent.getStringExtra("EXTRA_EDIT_ID")
+        if (!editId.isNullOrEmpty()) {
+            val mapping = mappings.find { it.id == editId }
+            if (mapping != null) {
+                showEditBottomSheet(mapping, isNew = false)
+            }
+        }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        val switch = findViewById<SwitchMaterial>(R.id.switch_enable)
+        switch?.isChecked = overlayManager?.isShowing() == true
     }
 
     private fun setupControls() {
@@ -149,28 +152,11 @@ class QuickOverlayActivity : AppCompatActivity() {
 
         findViewById<View>(R.id.btn_add_mapping).setOnClickListener { showTypeSelectionDialog() }
 
-        val togglePosition = findViewById<MaterialButtonToggleGroup>(R.id.toggle_position)
-        val savedPos = settingsManager.settings.quickOverlayPosition
-        togglePosition.check(when(savedPos) {
-            "TOP" -> R.id.btn_pos_top
-            "BOTTOM" -> R.id.btn_pos_bottom
-            else -> R.id.btn_pos_center
-        })
-        
-        togglePosition.addOnButtonCheckedListener { _, checkedId, isChecked ->
-            if (isChecked) {
-                val pos = when(checkedId) {
-                    R.id.btn_pos_top -> "TOP"
-                    R.id.btn_pos_bottom -> "BOTTOM"
-                    else -> "MID"
-                }
-                settingsManager.settings.quickOverlayPosition = pos
-                settingsManager.saveSettings()
-                overlayManager?.setPosition(pos)
-            }
-        }
+        settingsManager.settings.quickOverlayPosition = "BOTTOM"
+        settingsManager.saveSettings()
+        overlayManager?.setPosition("BOTTOM")
+
         syncOverlay()
-        updatePreview()
     }
 
     private fun showTypeSelectionDialog() {
@@ -235,7 +221,6 @@ class QuickOverlayActivity : AppCompatActivity() {
                 saveMappings()
                 syncOverlay()
                 adapter.notifyDataSetChanged()
-                updatePreview()
                 dialog.dismiss()
             }
         }
@@ -255,7 +240,23 @@ class QuickOverlayActivity : AppCompatActivity() {
                 onTextUpdated = { id, text ->
                     mappings.find { it.id == id }?.let { it.reactionText = text; saveMappings(); runOnUiThread { adapter.notifyDataSetChanged() } }
                 }
-                setPosition(settingsManager.settings.quickOverlayPosition)
+                onEditRequested = { id ->
+                    runOnUiThread {
+                        val mapping = mappings.find { it.id == id }
+                        if (mapping != null) {
+                            showEditBottomSheet(mapping, isNew = false)
+                        }
+                    }
+                }
+                onOverlayStatusChanged = { isEnabled ->
+                    runOnUiThread {
+                        val switch = findViewById<SwitchMaterial>(R.id.switch_enable)
+                        if (switch?.isChecked != isEnabled) {
+                            switch?.isChecked = isEnabled
+                        }
+                    }
+                }
+                setPosition("BOTTOM")
             }
         }
         overlayManager?.show()
@@ -267,14 +268,22 @@ class QuickOverlayActivity : AppCompatActivity() {
         overlayManager = null
     }
 
-    private fun syncOverlay() {
-        mappings.forEach { if (it.id.isNullOrEmpty()) it.id = "id_" + System.currentTimeMillis() + "_" + it.label.hashCode() }
-        overlayManager?.updateButtons(mappings.map { SoundButtonConfig(it.id, it.label, it.audioUri, it.reactionText, it.reactionImageUri, it.layoutType, it.autoHide, it.audioDurationMs, it.posX, it.posY, it.scale, it.mappingType) })
+    private fun ensureValidIds() {
+        var changed = false
+        mappings.forEach { mapping ->
+            if (mapping.id.isNullOrEmpty()) {
+                mapping.id = "id_" + java.util.UUID.randomUUID().toString()
+                changed = true
+            }
+        }
+        if (changed) {
+            saveMappings()
+        }
     }
-    
-    private fun updatePreview() {
-        rvPreviewButtons.adapter?.notifyDataSetChanged()
-        previewPanel.findViewById<View>(R.id.tv_empty_hint)?.visibility = if (mappings.isEmpty()) View.VISIBLE else View.GONE
+
+    private fun syncOverlay() {
+        ensureValidIds()
+        overlayManager?.updateButtons(mappings.map { SoundButtonConfig(it.id, it.label, it.audioUri, it.reactionText, it.reactionImageUri, it.layoutType, it.autoHide, it.audioDurationMs, it.posX, it.posY, it.scale, it.mappingType) })
     }
 
     private fun playAudio(uriStr: String?) {
@@ -304,6 +313,7 @@ class QuickOverlayActivity : AppCompatActivity() {
             val list: List<SoundMapping> = com.google.gson.Gson().fromJson(json, type) ?: return
             mappings.clear()
             mappings.addAll(list)
+            ensureValidIds()
         } catch (_: Exception) {}
     }
 
@@ -327,7 +337,7 @@ class QuickOverlayActivity : AppCompatActivity() {
                 else -> "Unknown"
             }
             holder.itemView.setOnClickListener { showEditBottomSheet(m, isNew = false) }
-            holder.btnDelete.setOnClickListener { mappings.removeAt(position); saveMappings(); syncOverlay(); notifyDataSetChanged(); updatePreview() }
+            holder.btnDelete.setOnClickListener { mappings.removeAt(position); saveMappings(); syncOverlay(); notifyDataSetChanged() }
             holder.btnTest.setOnClickListener { playAudio(m.audioUri) }
         }
         override fun getItemCount() = mappings.size
@@ -336,19 +346,6 @@ class QuickOverlayActivity : AppCompatActivity() {
             val tvFile: TextView = v.findViewById(R.id.tv_audio_file)
             val btnTest: View = v.findViewById(R.id.btn_test)
             val btnDelete: View = v.findViewById(R.id.btn_delete)
-        }
-    }
-
-    inner class PreviewSoundAdapter : RecyclerView.Adapter<PreviewSoundAdapter.VH>() {
-        override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): VH {
-            return VH(LayoutInflater.from(parent.context).inflate(R.layout.item_sound_button, parent, false))
-        }
-        override fun onBindViewHolder(holder: VH, position: Int) {
-            holder.tvLabel.text = mappings[position].label
-        }
-        override fun getItemCount() = mappings.size
-        inner class VH(v: View) : RecyclerView.ViewHolder(v) {
-            val tvLabel: TextView = v.findViewById(R.id.tv_sound_label)
         }
     }
 }

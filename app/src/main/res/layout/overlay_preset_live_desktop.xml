@@ -1,0 +1,243 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:clipChildren="false"
+    android:clipToPadding="false">
+
+    <!-- 1. TOP LEFT: STREAMER PROFILE & LIKES BAR -->
+    <LinearLayout
+        android:id="@+id/live_desktop_top_header"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="top|start"
+        android:background="@drawable/bg_chat_bubble_pill"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingHorizontal="6dp"
+        android:paddingVertical="4dp">
+
+        <com.google.android.material.imageview.ShapeableImageView
+            android:id="@+id/live_desktop_avatar"
+            android:layout_width="36dp"
+            android:layout_height="36dp"
+            android:scaleType="centerCrop"
+            android:src="@android:drawable/ic_menu_gallery"
+            app:shapeAppearanceOverlay="@style/ShapeAppearance.Circle" />
+
+        <LinearLayout
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="8dp"
+            android:layout_marginEnd="8dp"
+            android:orientation="vertical">
+
+            <TextView
+                android:id="@+id/live_desktop_name"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:text="塞布丽娜"
+                android:textColor="#FFFFFF"
+                android:textSize="13sp"
+                android:textStyle="bold" />
+
+            <LinearLayout
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <ImageView
+                    android:layout_width="12dp"
+                    android:layout_height="12dp"
+                    android:contentDescription="@null"
+                    android:src="@drawable/ic_heart"
+                    app:tint="#FF2D55" />
+
+                <TextView
+                    android:id="@+id/live_desktop_likes"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="4dp"
+                    android:text="心动: 233.6万"
+                    android:textColor="#FFDDDD"
+                    android:textSize="10sp" />
+            </LinearLayout>
+        </LinearLayout>
+
+        <TextView
+            android:id="@+id/live_desktop_btn_follow"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:background="@drawable/bg_chat_bubble_pill"
+            android:backgroundTint="#FE2C55"
+            android:paddingHorizontal="12dp"
+            android:paddingVertical="6dp"
+            android:text="关注"
+            android:textColor="#FFFFFF"
+            android:textSize="11sp"
+            android:textStyle="bold" />
+    </LinearLayout>
+
+    <!-- 2. GIFT / NOTIFICATION BADGE -->
+    <LinearLayout
+        android:id="@+id/live_desktop_gift_notif_container"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="top|start"
+        android:background="@drawable/bg_chat_bubble_pill"
+        android:backgroundTint="#D48806"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingHorizontal="8dp"
+        android:paddingVertical="3dp">
+
+        <ImageView
+            android:id="@+id/live_desktop_gift_icon"
+            android:layout_width="14dp"
+            android:layout_height="14dp"
+            android:contentDescription="@null"
+            android:src="@android:drawable/ic_popup_reminder"
+            app:tint="#FFFFFF" />
+
+        <TextView
+            android:id="@+id/live_desktop_gift_text"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="4dp"
+            android:text="小时榜"
+            android:textColor="#FFFFFF"
+            android:textSize="11sp"
+            android:textStyle="bold" />
+    </LinearLayout>
+
+    <!-- 3. TOP RIGHT: MUSIC / AUDIO WIDGET -->
+    <com.google.android.material.card.MaterialCardView
+        android:id="@+id/live_desktop_music_container"
+        android:layout_width="120dp"
+        android:layout_height="wrap_content"
+        android:layout_gravity="top|start"
+        app:cardBackgroundColor="#AA1E1E2E"
+        app:cardCornerRadius="12dp"
+        app:cardElevation="4dp"
+        app:strokeColor="#33FFFFFF"
+        app:strokeWidth="1dp">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center"
+            android:orientation="vertical"
+            android:padding="8dp">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center"
+                android:orientation="horizontal">
+
+                <View
+                    android:id="@+id/live_desktop_music_dot"
+                    android:layout_width="6dp"
+                    android:layout_height="6dp"
+                    android:background="@drawable/dot_red" />
+
+                <TextView
+                    android:id="@+id/live_desktop_music_status"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="4dp"
+                    android:text="连线中"
+                    android:textColor="#FF2D55"
+                    android:textSize="10sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
+
+            <com.google.android.material.imageview.ShapeableImageView
+                android:id="@+id/live_desktop_music_icon"
+                android:layout_width="40dp"
+                android:layout_height="40dp"
+                android:layout_marginTop="4dp"
+                android:scaleType="centerCrop"
+                android:src="@android:drawable/ic_media_play"
+                app:shapeAppearanceOverlay="@style/ShapeAppearance.Circle" />
+
+            <TextView
+                android:id="@+id/live_desktop_music_title"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:text="指挥官"
+                android:textColor="#FFFFFF"
+                android:textSize="11sp" />
+        </LinearLayout>
+    </com.google.android.material.card.MaterialCardView>
+
+    <!-- 4. BOTTOM LEFT: CHAT MESSAGES OVERLAY -->
+    <LinearLayout
+        android:id="@+id/live_desktop_chat_container"
+        android:layout_width="260dp"
+        android:layout_height="wrap_content"
+        android:layout_gravity="top|start"
+        android:orientation="vertical">
+
+        <androidx.recyclerview.widget.RecyclerView
+            android:id="@+id/live_desktop_rv_chat"
+            android:layout_width="match_parent"
+            android:layout_height="180dp"
+            android:clipToPadding="false"
+            android:overScrollMode="never" />
+    </LinearLayout>
+
+    <!-- 5. BOTTOM BAR (INPUT PLACEHOLDER & ACTIONS) -->
+    <LinearLayout
+        android:id="@+id/live_desktop_bottom_bar"
+        android:layout_width="260dp"
+        android:layout_height="40dp"
+        android:layout_gravity="top|start"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <TextView
+            android:id="@+id/live_desktop_input_hint"
+            android:layout_width="0dp"
+            android:layout_height="36dp"
+            android:layout_weight="1"
+            android:background="@drawable/bg_chat_bubble_pill"
+            android:backgroundTint="#40000000"
+            android:gravity="center_vertical"
+            android:paddingHorizontal="14dp"
+            android:text="我要说点什么..."
+            android:textColor="#99FFFFFF"
+            android:textSize="12sp" />
+
+        <ImageButton
+            android:id="@+id/live_desktop_btn_share"
+            android:layout_width="36dp"
+            android:layout_height="36dp"
+            android:layout_marginStart="8dp"
+            android:background="@drawable/bg_chat_bubble_pill"
+            android:backgroundTint="#40000000"
+            android:contentDescription="Share"
+            android:src="@android:drawable/ic_menu_share"
+            app:tint="#FFFFFF" />
+
+        <ImageButton
+            android:id="@+id/live_desktop_btn_gift"
+            android:layout_width="36dp"
+            android:layout_height="36dp"
+            android:layout_marginStart="8dp"
+            android:background="@drawable/bg_chat_bubble_pill"
+            android:backgroundTint="#40000000"
+            android:contentDescription="Gift"
+            android:src="@android:drawable/ic_menu_compass"
+            app:tint="#FFD700" />
+    </LinearLayout>
+
+</FrameLayout>

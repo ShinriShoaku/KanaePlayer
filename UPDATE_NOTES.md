@@ -1,5 +1,26 @@
 # Update Notes - KanaePlayer
 
+## Update 12.6.2: Perbaikan Music Player, Fitur Demo, Preset (Experimental) & Fitur Update App
+
+Update ini membawa perbaikan pada pemutar musik, fitur demo baru, preset eksperimental, fitur update aplikasi, serta perbaikan sistem secara umum.
+
+### 1. Perbaikan Music Player
+- **Music Player Improvements**: Memperbaiki berbagai masalah pada music player untuk memastikan pemutaran lagu berjalan lebih mulus, stabil, dan tanpa kendala.
+
+### 2. Fitur Demo
+- **Demo Mode**: Menambahkan fitur demo untuk memungkinkan pengguna mencoba dan menguji fungsionalitas aplikasi dengan mudah.
+
+### 3. Preset (Experimental)
+- **Experimental Presets**: Menambahkan fitur preset (eksperimental) yang memudahkan pengguna menerapkan konfigurasi awal atau tata letak secara cepat.
+
+### 4. Fitur Update App
+- **In-App Update System**: Menambahkan fitur pembaruan aplikasi langsung dari dalam aplikasi agar pengguna dapat memperbarui ke versi terbaru dengan praktis.
+
+### 5. Perbaikan Kecil
+- **Minor Fixes & Stability**: Berbagai perbaikan kecil pada antarmuka, optimasi performa, dan peningkatan stabilitas sistem secara keseluruhan.
+
+---
+
 ## Update 12.5.2: Metro UI Fixes & Live Report Analytics
 
 Update ini membawa perbaikan pada antarmuka Metro UI serta memperkenalkan fitur Laporan Analitik Live (Live Report Analytics) untuk analisis aktivitas streaming.

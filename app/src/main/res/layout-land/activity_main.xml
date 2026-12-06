@@ -606,30 +606,75 @@
                 android:layout_marginStart="6dp"
                 android:layout_weight="1"
                 android:orientation="vertical">
-                <FrameLayout
-                    android:id="@+id/btnShowOverlays"
+                <LinearLayout
                     android:layout_width="match_parent"
-                    android:layout_height="96dp"
+                    android:layout_height="wrap_content"
                     android:layout_marginTop="0dp"
-                    android:background="@color/metro_magenta"
-                    android:clickable="true"
-                    android:focusable="true"
-                    android:foreground="?attr/selectableItemBackground">
+                    android:baselineAligned="false"
+                    android:orientation="horizontal">
 
-                    <ImageView
-                        android:layout_width="32dp" android:layout_height="32dp" android:layout_gravity="start|center_vertical" android:layout_marginStart="20dp"
-                        android:contentDescription="@null"
-                        android:src="@drawable/ic_metro_layers" />
+                    <FrameLayout
+                        android:id="@+id/btnShowOverlays"
+                        android:layout_width="0dp"
+                        android:layout_height="96dp"
+                        android:layout_weight="1"
+                        android:layout_marginEnd="3dp"
+                        android:background="@color/metro_magenta"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:foreground="?attr/selectableItemBackground">
 
-                    <TextView
-                        android:layout_gravity="start|center_vertical" android:layout_marginStart="72dp" android:textSize="22sp"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:fontFamily="sans-serif-light"
-                        android:includeFontPadding="false"
-                        android:text="quick overlays"
-                        android:textColor="@color/metro_text" />
-                </FrameLayout>
+                        <ImageView
+                            android:layout_width="32dp"
+                            android:layout_height="32dp"
+                            android:layout_gravity="start|center_vertical"
+                            android:layout_marginStart="16dp"
+                            android:contentDescription="@null"
+                            android:src="@drawable/ic_metro_layers" />
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_gravity="start|center_vertical"
+                            android:layout_marginStart="56dp"
+                            android:fontFamily="sans-serif-light"
+                            android:includeFontPadding="false"
+                            android:text="quick overlays"
+                            android:textColor="@color/metro_text"
+                            android:textSize="18sp" />
+                    </FrameLayout>
+
+                    <FrameLayout
+                        android:id="@+id/btnPreset"
+                        android:layout_width="0dp"
+                        android:layout_height="96dp"
+                        android:layout_weight="1"
+                        android:layout_marginStart="3dp"
+                        android:background="@color/metro_cobalt"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:foreground="?attr/selectableItemBackground">
+
+                        <ImageView
+                            android:layout_width="32dp"
+                            android:layout_height="32dp"
+                            android:layout_gravity="start|center_vertical"
+                            android:layout_marginStart="16dp"
+                            android:contentDescription="@null"
+                            android:src="@drawable/ic_metro_preset" />
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_gravity="start|center_vertical"
+                            android:layout_marginStart="56dp"
+                            android:fontFamily="sans-serif-light"
+                            android:includeFontPadding="false"
+                            android:text="preset gallery"
+                            android:textColor="@color/metro_text"
+                            android:textSize="18sp" />
+                    </FrameLayout>
+                </LinearLayout>
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
@@ -987,6 +1032,159 @@
                                 android:text="Laporan Lengkap 📊"
                                 android:textSize="13sp"
                                 app:backgroundTint="@color/metro_accent" />
+                        </LinearLayout>
+                    </LinearLayout>
+                </LinearLayout>
+
+                <!-- ── Demo & Test Mode Tile ── -->
+                <LinearLayout
+                    android:id="@+id/tileDemo"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="6dp"
+                    android:orientation="vertical">
+
+                    <FrameLayout
+                        android:id="@+id/hdrDemo"
+                        android:layout_width="match_parent"
+                        android:layout_height="96dp"
+                        android:background="@color/metro_violet"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:foreground="?attr/selectableItemBackground">
+
+                        <ImageView
+                            android:layout_width="32dp"
+                            android:layout_height="32dp"
+                            android:layout_gravity="start|center_vertical"
+                            android:layout_marginStart="20dp"
+                            android:contentDescription="@null"
+                            android:src="@android:drawable/ic_menu_slideshow"
+                            app:tint="@color/metro_text" />
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_gravity="start|center_vertical"
+                            android:layout_marginStart="72dp"
+                            android:fontFamily="sans-serif-light"
+                            android:includeFontPadding="false"
+                            android:text="demo &amp; test mode"
+                            android:textColor="@color/metro_text"
+                            android:textSize="22sp" />
+                    </FrameLayout>
+
+                    <LinearLayout
+                        android:id="@+id/bodyDemo"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:background="@color/metro_tile"
+                        android:orientation="vertical"
+                        android:padding="16dp"
+                        android:visibility="gone">
+
+                        <TextView
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginBottom="12dp"
+                            android:text="Uji coba event TikTok (chat, gift, share, join, follow, like) beserta efek suara."
+                            android:textColor="#CCCCCC"
+                            android:textSize="13sp" />
+
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/btnRunFullDemo"
+                            style="@style/Metro.Tile"
+                            android:layout_width="match_parent"
+                            android:layout_height="60dp"
+                            android:layout_marginBottom="12dp"
+                            android:text="⚡ Jalankan Semua Demo Test"
+                            android:textSize="16sp"
+                            app:backgroundTint="@color/metro_accent" />
+
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginBottom="6dp"
+                            android:orientation="horizontal">
+
+                            <com.google.android.material.button.MaterialButton
+                                android:id="@+id/btnTestChat"
+                                style="@style/Metro.Tile"
+                                android:layout_width="0dp"
+                                android:layout_height="48dp"
+                                android:layout_marginEnd="3dp"
+                                android:layout_weight="1"
+                                android:text="💬 Chat"
+                                android:textSize="13sp"
+                                app:backgroundTint="@color/metro_tile_light" />
+
+                            <com.google.android.material.button.MaterialButton
+                                android:id="@+id/btnTestGift"
+                                style="@style/Metro.Tile"
+                                android:layout_width="0dp"
+                                android:layout_height="48dp"
+                                android:layout_marginStart="3dp"
+                                android:layout_weight="1"
+                                android:text="🎁 Gift &amp; Sound"
+                                android:textSize="13sp"
+                                app:backgroundTint="@color/metro_tile_light" />
+                        </LinearLayout>
+
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginBottom="6dp"
+                            android:orientation="horizontal">
+
+                            <com.google.android.material.button.MaterialButton
+                                android:id="@+id/btnTestShare"
+                                style="@style/Metro.Tile"
+                                android:layout_width="0dp"
+                                android:layout_height="48dp"
+                                android:layout_marginEnd="3dp"
+                                android:layout_weight="1"
+                                android:text="🔄 Share &amp; Sound"
+                                android:textSize="13sp"
+                                app:backgroundTint="@color/metro_tile_light" />
+
+                            <com.google.android.material.button.MaterialButton
+                                android:id="@+id/btnTestLike"
+                                style="@style/Metro.Tile"
+                                android:layout_width="0dp"
+                                android:layout_height="48dp"
+                                android:layout_marginStart="3dp"
+                                android:layout_weight="1"
+                                android:text="❤️ Like"
+                                android:textSize="13sp"
+                                app:backgroundTint="@color/metro_tile_light" />
+                        </LinearLayout>
+
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:orientation="horizontal">
+
+                            <com.google.android.material.button.MaterialButton
+                                android:id="@+id/btnTestJoin"
+                                style="@style/Metro.Tile"
+                                android:layout_width="0dp"
+                                android:layout_height="48dp"
+                                android:layout_marginEnd="3dp"
+                                android:layout_weight="1"
+                                android:text="🚪 Join &amp; Sound"
+                                android:textSize="13sp"
+                                app:backgroundTint="@color/metro_tile_light" />
+
+                            <com.google.android.material.button.MaterialButton
+                                android:id="@+id/btnTestFollow"
+                                style="@style/Metro.Tile"
+                                android:layout_width="0dp"
+                                android:layout_height="48dp"
+                                android:layout_marginStart="3dp"
+                                android:layout_weight="1"
+                                android:text="👤 Follow &amp; Sound"
+                                android:textSize="13sp"
+                                app:backgroundTint="@color/metro_tile_light" />
                         </LinearLayout>
                     </LinearLayout>
                 </LinearLayout>

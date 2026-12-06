@@ -38,7 +38,15 @@
 
 ---
 
-## 🆕 Pembaruan Terkini (v12.5.2)
+## 🆕 Pembaruan Terkini (v12.6.2)
+
+- **Music Player Fixes**: Memperbaiki berbagai masalah pada pemutar musik untuk pengalaman pemutaran audio yang lebih lancar dan stabil.
+- **Fitur Demo**: Menambahkan fitur demo untuk mencoba dan menguji fungsionalitas aplikasi dengan mudah.
+- **Preset (Experimental)**: Menambahkan fitur preset (eksperimental) untuk konfigurasi dan pengaturan cepat.
+- **Fitur Update App**: Menambahkan fitur pembaruan aplikasi langsung untuk mempermudah update ke versi terbaru.
+- **Perbaikan Kecil**: Berbagai perbaikan kecil pada antarmuka dan pengoptimalan stabilitas sistem.
+
+## 🆕 Pembaruan Sebelumnya (v12.5.2)
 
 - **Metro UI Fixes**: Perbaikan berbagai masalah antarmuka, penyesuaian tata letak visual, dan responsivitas pada gaya Metro UI box.
 - **Live Report Analytics**: Menambahkan fitur laporan analitik live untuk pemantauan data interaksi, lagu, dan aktivitas streaming secara real-time.

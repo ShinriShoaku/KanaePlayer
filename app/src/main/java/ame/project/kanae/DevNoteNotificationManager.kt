@@ -210,7 +210,7 @@ object DevNoteNotificationManager {
         }
     }
 
-    private fun getDevNoteText(context: Context): String {
+    fun getDevNoteText(context: Context): String {
         cachedUpdateMessage?.let { if (it.isNotBlank()) return it }
 
         val cacheFile = File(context.filesDir, VERSION_CACHE_FILE_NAME)
