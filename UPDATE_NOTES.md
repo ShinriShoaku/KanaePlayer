@@ -1,5 +1,23 @@
 # Update Notes - KanaePlayer
 
+## Update 12.6.4: Perbaikan Quick Custom Overlay, Fitur Control Overlay & Live View Floating Overlay
+
+Update ini menghadirkan perbaikan stabilitas pada Quick Custom Overlay dan sistem overlay secara menyeluruh, serta menyertakan fitur kontrol overlay di Quick BottomSheet dan Live View pada Floating Quick Overlay.
+
+### 1. Perbaikan Bug Quick Custom Overlay
+- **Quick Custom Overlay Bug Fixes**: Memperbaiki berbagai kendala bug pada Quick Custom Overlay untuk performa yang lebih stabil dan responsif saat mengonfigurasi overlay.
+
+### 2. Perbaikan Masalah Overlay
+- **General Overlay Improvements**: Memperbaiki berbagai isu visual, perataan layout, dan stabilitas pada sistem overlay utama.
+
+### 3. Fitur Control Overlay di Quick BottomSheet
+- **Quick BottomSheet Control**: Menambahkan fungsi kontrol penuh untuk overlay langsung dari menu Quick BottomSheet, mempermudah pengguna mengaktifkan, menonaktifkan, dan mengatur overlay dengan satu sentuhan.
+
+### 4. Live View di Floating Quick Overlay
+- **Floating Live View**: Menambahkan tampilan Live View pada Floating Quick Overlay sehingga pengguna dapat memantau pratinjau tampilan overlay secara real-time langsung di atas aplikasi lain.
+
+---
+
 ## Update 12.6.2: Perbaikan Music Player, Fitur Demo, Preset (Experimental) & Fitur Update App
 
 Update ini membawa perbaikan pada pemutar musik, fitur demo baru, preset eksperimental, fitur update aplikasi, serta perbaikan sistem secara umum.

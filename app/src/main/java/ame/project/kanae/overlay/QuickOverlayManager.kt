@@ -55,7 +55,30 @@ data class SoundButtonConfig(
     val mappingType: Int = 0 // 0: Sound, 1: Overlay, 2: Animation
 )
 
+sealed class QuickOverlayItem {
+    data class Custom(val config: SoundButtonConfig) : QuickOverlayItem()
+    data class BuiltIn(
+        val key: String,
+        val label: String,
+        val iconRes: Int,
+        var scale: Float,
+        var width: Int
+    ) : QuickOverlayItem()
+}
+
 class QuickOverlayManager(private val context: Context) {
+    companion object {
+        private var activeInstanceRef: java.lang.ref.WeakReference<QuickOverlayManager>? = null
+
+        fun updateViewerCount(count: Int) {
+            activeInstanceRef?.get()?.updateViewerCount(count)
+        }
+
+        fun setLiveStatus(isLive: Boolean, count: Int = 0) {
+            activeInstanceRef?.get()?.setLiveStatus(isLive, count)
+        }
+    }
+
     private val wm = context.getSystemService(Context.WINDOW_SERVICE) as WindowManager
 
     // Floating bubble window (Window 1)
@@ -77,11 +100,16 @@ class QuickOverlayManager(private val context: Context) {
     private var lastMinimizedX = 0
     private var lastMinimizedY = 500
 
+    private var isLiveActive = false
+    private var currentViewerCount = 0
+
     private var sheetPreDrawListener: ViewTreeObserver.OnPreDrawListener? = null
     private var panelGravity = Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL
     private var autoHideEnabled = true
 
     private var soundButtons = mutableListOf<SoundButtonConfig>()
+    private val displayItems = mutableListOf<QuickOverlayItem>()
+
     var onSoundClicked: ((SoundButtonConfig) -> Unit)? = null
     var onPositionUpdated: ((String, Int, Int) -> Unit)? = null
     var onTextUpdated: ((String, String) -> Unit)? = null
@@ -91,6 +119,7 @@ class QuickOverlayManager(private val context: Context) {
 
     private var activeReactions = mutableMapOf<String, ReactionState>()
     private var adjustingButtonId: String? = null
+    private var adjustingBuiltInKey: String? = null
 
     // Direct Overlay Views (AFK & Bentar)
     private var afkOverlayView: View? = null
@@ -103,6 +132,48 @@ class QuickOverlayManager(private val context: Context) {
         val lp: WindowManager.LayoutParams,
         val gestureHelper: OverlayGestureHelper
     )
+
+    fun updateViewerCount(count: Int) {
+        currentViewerCount = count
+        isLiveActive = true
+        updateLiveViewerUi()
+    }
+
+    fun setLiveStatus(isLive: Boolean, count: Int = 0) {
+        isLiveActive = isLive
+        currentViewerCount = count
+        updateLiveViewerUi()
+    }
+
+    private fun updateLiveViewerUi() {
+        val bView = bubbleView ?: return
+        bView.post {
+            val handleBar = bView.findViewById<View>(R.id.view_handle_bar)
+            val liveContainer = bView.findViewById<View>(R.id.layout_live_viewer_container)
+            val tvViewerCount = bView.findViewById<TextView>(R.id.tv_live_viewer_count)
+
+            if (isLiveActive) {
+                handleBar?.visibility = View.GONE
+                liveContainer?.visibility = View.VISIBLE
+                tvViewerCount?.text = formatViewerCount(currentViewerCount)
+            } else {
+                handleBar?.visibility = View.VISIBLE
+                liveContainer?.visibility = View.GONE
+            }
+
+            bubbleLp?.let { lp ->
+                try { wm.updateViewLayout(bView, lp) } catch (_: Exception) {}
+            }
+        }
+    }
+
+    private fun formatViewerCount(count: Int): String {
+        return when {
+            count >= 1_000_000 -> String.format(java.util.Locale.US, "%.1fM", count / 1_000_000.0)
+            count >= 1_000 -> String.format(java.util.Locale.US, "%.1fk", count / 1_000.0)
+            else -> count.toString()
+        }
+    }
 
     fun setAutoHide(enabled: Boolean) {
         autoHideEnabled = enabled
@@ -140,11 +211,77 @@ class QuickOverlayManager(private val context: Context) {
         if (isExpanded) updateExpandedPosition()
     }
 
+    fun removeReaction(id: String) {
+        activeReactions[id]?.let { state ->
+            try { wm.removeView(state.wrapper) } catch (_: Exception) {}
+            activeReactions.remove(id)
+        }
+        if (adjustingButtonId == id) {
+            cancelAutoSaveTimer()
+            adjustingButtonId = null
+            isSettingsLocked = false
+            panelSettings?.visibility = View.GONE
+            panelNormalContent?.visibility = View.VISIBLE
+        }
+    }
+
+    fun refreshItemList() {
+        val activeBuiltIns = mutableListOf<QuickOverlayItem.BuiltIn>()
+        val svc = ame.project.kanae.service.PlayerForegroundService.instance
+        if (svc != null) {
+            val builtInKeys = listOf(
+                "player" to Pair("Player", android.R.drawable.ic_media_play),
+                "queue"  to Pair("Queue", android.R.drawable.ic_menu_sort_by_size),
+                "lyrics" to Pair("Lyrics", android.R.drawable.ic_menu_edit),
+                "chat"   to Pair("Chat", android.R.drawable.stat_notify_chat),
+                "notif"  to Pair("Notif", android.R.drawable.ic_popup_reminder),
+                "join"   to Pair("Join", android.R.drawable.ic_menu_add),
+                "like"   to Pair("Like", R.drawable.ic_heart),
+                "follow" to Pair("Follow", android.R.drawable.ic_input_add)
+            )
+            val sm = ame.project.kanae.SettingsManager.getInstance(context)
+            for ((key, info) in builtInKeys) {
+                if (svc.isOverlayShowing(key)) {
+                    val cfg = sm.getOverlayConfig(key)
+                    activeBuiltIns.add(
+                        QuickOverlayItem.BuiltIn(
+                            key = key,
+                            label = info.first,
+                            iconRes = info.second,
+                            scale = cfg.scale,
+                            width = cfg.width
+                        )
+                    )
+                }
+            }
+        }
+
+        val list = mutableListOf<QuickOverlayItem>()
+        list.addAll(activeBuiltIns)
+        list.addAll(soundButtons.map { QuickOverlayItem.Custom(it) })
+
+        displayItems.clear()
+        displayItems.addAll(list)
+
+        rvButtons?.adapter?.notifyDataSetChanged()
+        sheetView?.findViewById<View>(R.id.tv_empty_hint)?.visibility =
+            if (displayItems.isEmpty()) View.VISIBLE else View.GONE
+    }
+
     fun updateButtons(list: List<SoundButtonConfig>) {
         soundButtons.clear()
         soundButtons.addAll(list)
-        rvButtons?.adapter?.notifyDataSetChanged()
-        sheetView?.findViewById<View>(R.id.tv_empty_hint)?.visibility = if (soundButtons.isEmpty()) View.VISIBLE else View.GONE
+        refreshItemList()
+
+        val validIds = list.map { it.id }.toSet()
+        val toRemove = activeReactions.keys.filter { it !in validIds }
+        toRemove.forEach { id ->
+            removeReaction(id)
+        }
+        val currentAdjustId = adjustingButtonId
+        if (currentAdjustId != null && currentAdjustId !in validIds) {
+            removeReaction(currentAdjustId)
+        }
 
         soundButtons.forEach { cfg ->
             if (activeReactions.containsKey(cfg.id)) {
@@ -215,6 +352,7 @@ class QuickOverlayManager(private val context: Context) {
 
     fun show() {
         if (bubbleView != null || sheetView != null) return
+        activeInstanceRef = java.lang.ref.WeakReference(this)
         val themed = android.view.ContextThemeWrapper(context, R.style.Theme_YTTikTokPlayer)
 
         // 1. Floating Bubble Window (Window terpisah untuk icon kecil)
@@ -240,6 +378,7 @@ class QuickOverlayManager(private val context: Context) {
             btnMinimized?.setOnTouchListener(it)
         }
         wm.addView(bView, bubbleLp)
+        updateLiveViewerUi()
 
         // 2. Bottom Sheet Overlay Window (Window terpisah untuk panel bottom sheet full-screen)
         val sView = LayoutInflater.from(themed).inflate(R.layout.overlay_quick_sound, null)
@@ -253,7 +392,7 @@ class QuickOverlayManager(private val context: Context) {
         val spanCount = context.resources.getInteger(R.integer.quick_overlay_span_count)
         rvButtons?.layoutManager = GridLayoutManager(themed, spanCount)
         rvButtons?.adapter = SoundButtonAdapter()
-        sView.findViewById<View>(R.id.tv_empty_hint)?.visibility = if (soundButtons.isEmpty()) View.VISIBLE else View.GONE
+        refreshItemList()
 
         sheetLp = WindowManager.LayoutParams(
             WindowManager.LayoutParams.MATCH_PARENT, WindowManager.LayoutParams.MATCH_PARENT,
@@ -294,9 +433,7 @@ class QuickOverlayManager(private val context: Context) {
                 val isInside = rect.contains(event.rawX.toInt(), event.rawY.toInt())
 
                 if (isSettingsLocked) {
-                    // Ketika terkunci di mode edit settings:
-                    // Sentuhan di luar panel bottom sheet TIDAK akan menutup bottom sheet,
-                    // dan return false agar event sentuhan diteruskan ke overlay reaksi di layar.
+                    resetAutoSaveTimer()
                     return@setOnTouchListener false
                 }
 
@@ -313,9 +450,6 @@ class QuickOverlayManager(private val context: Context) {
         onOverlayStatusChanged?.invoke(true)
     }
 
-    /**
-     * Drag header ke bawah untuk menutup bottom sheet.
-     */
     private fun setupDragToDismiss(view: View) {
         val dragHeader = view.findViewById<View>(R.id.bs_header_drag_area) ?: return
         val touchSlop = ViewConfiguration.get(context).scaledTouchSlop
@@ -404,7 +538,7 @@ class QuickOverlayManager(private val context: Context) {
                     isSettingsLocked = false
                     onPositionUpdated?.invoke(config.id, config.posX, config.posY)
                 } else {
-                    rvButtons?.adapter?.notifyDataSetChanged()
+                    refreshItemList()
                     return
                 }
             }
@@ -414,7 +548,7 @@ class QuickOverlayManager(private val context: Context) {
             if (isAdjustMode) {
                 config.reactionText = "TEXT"
             } else {
-                rvButtons?.adapter?.notifyDataSetChanged()
+                refreshItemList()
                 return
             }
         }
@@ -466,6 +600,9 @@ class QuickOverlayManager(private val context: Context) {
                 config.scale = currentScale
                 onPositionUpdated?.invoke(config.id, lp.x, lp.y)
                 onScaleUpdated?.invoke(config.id, currentScale)
+                if (isAdjustMode) {
+                    resetAutoSaveTimer()
+                }
             }
         }
 
@@ -480,18 +617,65 @@ class QuickOverlayManager(private val context: Context) {
 
             content.post { applyScaleInternal(state, config.scale) }
 
-            rvButtons?.adapter?.notifyDataSetChanged()
+            refreshItemList()
             if (config.autoHide && !isAdjustMode) {
                 val delay = if (config.audioDurationMs > 0) config.audioDurationMs else 10000L
                 container.postDelayed({
                     try {
                         wm.removeView(container)
                         activeReactions.remove(config.id)
-                        rvButtons?.adapter?.notifyDataSetChanged()
+                        refreshItemList()
                     } catch (_: Exception) {}
                 }, delay)
             }
         } catch (e: Exception) { e.printStackTrace() }
+    }
+
+    private val autoSaveHandler = android.os.Handler(android.os.Looper.getMainLooper())
+    private var autoSaveRunnable: Runnable? = null
+
+    private fun resetAutoSaveTimer() {
+        cancelAutoSaveTimer()
+        if (!isSettingsLocked || (adjustingButtonId == null && adjustingBuiltInKey == null)) return
+
+        val runnable = Runnable {
+            performSaveSettings()
+        }
+        autoSaveRunnable = runnable
+        autoSaveHandler.postDelayed(runnable, 5000L)
+    }
+
+    private fun cancelAutoSaveTimer() {
+        autoSaveRunnable?.let { autoSaveHandler.removeCallbacks(it) }
+        autoSaveRunnable = null
+    }
+
+    private fun performSaveSettings() {
+        cancelAutoSaveTimer()
+        if (adjustingBuiltInKey != null) {
+            performSaveBuiltInSettings()
+            return
+        }
+        val configId = adjustingButtonId ?: return
+        val config = soundButtons.find { it.id == configId } ?: return
+
+        val etText = sheetView?.findViewById<EditText>(R.id.et_edit_reaction_text)
+        val newText = etText?.text?.toString()?.trim()
+        config.reactionText = if (newText.isNullOrEmpty()) null else newText
+
+        onTextUpdated?.invoke(config.id, config.reactionText ?: "")
+        onScaleUpdated?.invoke(config.id, config.scale)
+        onPositionUpdated?.invoke(config.id, config.posX, config.posY)
+
+        // Re-apply reaction in normal mode (non-touchable, auto-hide, non-moveable)
+        showReaction(config, isAdjustMode = false)
+
+        isSettingsLocked = false
+        adjustingButtonId = null
+
+        panelSettings?.visibility = View.GONE
+        panelNormalContent?.visibility = View.VISIBLE
+        refreshItemList()
     }
 
     private fun startEditingSettings(config: SoundButtonConfig) {
@@ -499,26 +683,34 @@ class QuickOverlayManager(private val context: Context) {
         adjustingButtonId = config.id
 
         showReaction(config, isAdjustMode = true)
+        resetAutoSaveTimer()
 
         panelNormalContent?.visibility = View.GONE
         panelSettings?.visibility = View.VISIBLE
 
         val etText = sheetView?.findViewById<EditText>(R.id.et_edit_reaction_text)
+        val layoutScale = sheetView?.findViewById<View>(R.id.layout_edit_scale)
         val seekScale = sheetView?.findViewById<SeekBar>(R.id.seek_edit_scale)
         val tvScale = sheetView?.findViewById<TextView>(R.id.tv_edit_scale_value)
         val btnZoomOut = sheetView?.findViewById<ImageButton>(R.id.btn_edit_zoom_out)
         val btnZoomIn = sheetView?.findViewById<ImageButton>(R.id.btn_edit_zoom_in)
+        val layoutWidth = sheetView?.findViewById<View>(R.id.layout_edit_width)
         val btnSave = sheetView?.findViewById<View>(R.id.btn_save_settings)
         val btnFull = sheetView?.findViewById<View>(R.id.btn_edit_full_details)
         val tvTitle = sheetView?.findViewById<TextView>(R.id.tv_settings_title)
 
         tvTitle?.text = "EDIT: ${config.label.uppercase()}"
+        etText?.visibility = View.VISIBLE
         etText?.setText(config.reactionText ?: "")
+        btnFull?.visibility = View.VISIBLE
+        layoutScale?.visibility = View.VISIBLE
+        layoutWidth?.visibility = View.GONE
 
         (etText?.tag as? android.text.TextWatcher)?.let { etText.removeTextChangedListener(it) }
         val watcher = object : android.text.TextWatcher {
             override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
             override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
+                resetAutoSaveTimer()
                 val text = s?.toString()?.trim()
                 val newText = if (text.isNullOrEmpty()) null else text
                 config.reactionText = newText
@@ -534,6 +726,7 @@ class QuickOverlayManager(private val context: Context) {
         etText?.addTextChangedListener(watcher)
 
         fun updateScaleUI(newScale: Float) {
+            resetAutoSaveTimer()
             val clamped = (Math.round(newScale * 10f) / 10f).coerceIn(0.5f, 3.0f)
             config.scale = clamped
             applyScale(config)
@@ -550,14 +743,15 @@ class QuickOverlayManager(private val context: Context) {
         seekScale?.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
             override fun onProgressChanged(sb: SeekBar?, progress: Int, fromUser: Boolean) {
                 if (fromUser) {
+                    resetAutoSaveTimer()
                     val scale = (Math.round((0.5f + (progress / 100f)) * 10f) / 10f).coerceIn(0.5f, 3.0f)
                     config.scale = scale
                     applyScale(config)
                     tvScale?.text = String.format(java.util.Locale.US, "%.1fx", scale)
                 }
             }
-            override fun onStartTrackingTouch(sb: SeekBar?) {}
-            override fun onStopTrackingTouch(sb: SeekBar?) {}
+            override fun onStartTrackingTouch(sb: SeekBar?) { resetAutoSaveTimer() }
+            override fun onStopTrackingTouch(sb: SeekBar?) { resetAutoSaveTimer() }
         })
 
         btnZoomOut?.setOnClickListener {
@@ -569,31 +763,146 @@ class QuickOverlayManager(private val context: Context) {
         }
 
         btnSave?.setOnClickListener {
-            val latestConfig = soundButtons.find { it.id == config.id } ?: config
-            val newText = etText?.text?.toString()?.trim()
-            latestConfig.reactionText = if (newText.isNullOrEmpty()) null else newText
-            latestConfig.scale = config.scale
-            latestConfig.posX = config.posX
-            latestConfig.posY = config.posY
-
-            onTextUpdated?.invoke(latestConfig.id, latestConfig.reactionText ?: "")
-            onScaleUpdated?.invoke(latestConfig.id, latestConfig.scale)
-            onPositionUpdated?.invoke(latestConfig.id, latestConfig.posX, latestConfig.posY)
-
-            // Re-apply reaction in normal mode (non-touchable, auto-hide, non-moveable)
-            showReaction(latestConfig, isAdjustMode = false)
-
-            isSettingsLocked = false
-            adjustingButtonId = null
-
-            panelSettings?.visibility = View.GONE
-            panelNormalContent?.visibility = View.VISIBLE
-            rvButtons?.adapter?.notifyDataSetChanged()
+            performSaveSettings()
         }
 
         btnFull?.setOnClickListener {
+            performSaveSettings()
             onEditRequested?.invoke(config.id)
         }
+    }
+
+    private fun startEditingBuiltInSettings(item: QuickOverlayItem.BuiltIn) {
+        isSettingsLocked = true
+        adjustingBuiltInKey = item.key
+
+        resetAutoSaveTimer()
+
+        panelNormalContent?.visibility = View.GONE
+        panelSettings?.visibility = View.VISIBLE
+
+        val etText = sheetView?.findViewById<EditText>(R.id.et_edit_reaction_text)
+        val layoutScale = sheetView?.findViewById<View>(R.id.layout_edit_scale)
+        val seekScale = sheetView?.findViewById<SeekBar>(R.id.seek_edit_scale)
+        val tvScale = sheetView?.findViewById<TextView>(R.id.tv_edit_scale_value)
+        val btnZoomOut = sheetView?.findViewById<ImageButton>(R.id.btn_edit_zoom_out)
+        val btnZoomIn = sheetView?.findViewById<ImageButton>(R.id.btn_edit_zoom_in)
+
+        val layoutWidth = sheetView?.findViewById<View>(R.id.layout_edit_width)
+        val seekWidth = sheetView?.findViewById<SeekBar>(R.id.seek_edit_width)
+        val tvWidthValue = sheetView?.findViewById<TextView>(R.id.tv_edit_width_value)
+
+        val btnSave = sheetView?.findViewById<View>(R.id.btn_save_settings)
+        val btnFull = sheetView?.findViewById<View>(R.id.btn_edit_full_details)
+        val tvTitle = sheetView?.findViewById<TextView>(R.id.tv_settings_title)
+
+        tvTitle?.text = "EDIT: ${item.label.uppercase()}"
+        etText?.visibility = View.GONE
+        btnFull?.visibility = View.GONE
+        layoutScale?.visibility = View.VISIBLE
+
+        val supportsWidth = item.key in setOf("player", "queue", "lyrics", "chat")
+        layoutWidth?.visibility = if (supportsWidth) View.VISIBLE else View.GONE
+
+        tvScale?.text = String.format(java.util.Locale.US, "%.1fx", item.scale)
+        seekScale?.progress = ((item.scale - 0.5f) * 100f).toInt().coerceIn(0, 250)
+
+        fun updateScaleUI(newScale: Float) {
+            resetAutoSaveTimer()
+            val clamped = (Math.round(newScale * 10f) / 10f).coerceIn(0.5f, 3.0f)
+            item.scale = clamped
+            tvScale?.text = String.format(java.util.Locale.US, "%.1fx", clamped)
+            val progress = ((clamped - 0.5f) * 100f).toInt().coerceIn(0, 250)
+            if (seekScale?.progress != progress) {
+                seekScale?.progress = progress
+            }
+            ame.project.kanae.service.PlayerForegroundService.instance?.applyOverlayConfig(
+                key = item.key,
+                scale = item.scale,
+                width = item.width
+            )
+        }
+
+        seekScale?.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+            override fun onProgressChanged(sb: SeekBar?, progress: Int, fromUser: Boolean) {
+                if (fromUser) {
+                    resetAutoSaveTimer()
+                    val scale = (Math.round((0.5f + (progress / 100f)) * 10f) / 10f).coerceIn(0.5f, 3.0f)
+                    item.scale = scale
+                    tvScale?.text = String.format(java.util.Locale.US, "%.1fx", scale)
+                    ame.project.kanae.service.PlayerForegroundService.instance?.applyOverlayConfig(
+                        key = item.key,
+                        scale = item.scale,
+                        width = item.width
+                    )
+                }
+            }
+            override fun onStartTrackingTouch(sb: SeekBar?) { resetAutoSaveTimer() }
+            override fun onStopTrackingTouch(sb: SeekBar?) { resetAutoSaveTimer() }
+        })
+
+        btnZoomOut?.setOnClickListener { updateScaleUI(item.scale - 0.1f) }
+        btnZoomIn?.setOnClickListener { updateScaleUI(item.scale + 0.1f) }
+
+        if (supportsWidth) {
+            tvWidthValue?.text = if (item.width > 0) "${item.width}dp" else "Auto"
+            seekWidth?.progress = item.width.coerceIn(0, 600)
+
+            seekWidth?.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+                override fun onProgressChanged(sb: SeekBar?, progress: Int, fromUser: Boolean) {
+                    if (fromUser) {
+                        resetAutoSaveTimer()
+                        val w = if (progress == 0) 0 else if (progress < 200) 200 else progress
+                        item.width = w
+                        tvWidthValue?.text = if (w > 0) "${w}dp" else "Auto"
+                        val svc = ame.project.kanae.service.PlayerForegroundService.instance
+                        svc?.applyOverlayConfig(
+                            key = item.key,
+                            scale = item.scale,
+                            width = item.width
+                        )
+                        svc?.showWidthPreview(item.key, w)
+                    }
+                }
+                override fun onStartTrackingTouch(sb: SeekBar?) { resetAutoSaveTimer() }
+                override fun onStopTrackingTouch(sb: SeekBar?) {
+                    resetAutoSaveTimer()
+                    ame.project.kanae.service.PlayerForegroundService.instance?.hideWidthPreview(item.key)
+                }
+            })
+        }
+
+        btnSave?.setOnClickListener {
+            performSaveBuiltInSettings()
+        }
+    }
+
+    private fun performSaveBuiltInSettings() {
+        cancelAutoSaveTimer()
+        val key = adjustingBuiltInKey ?: return
+        val item = displayItems.filterIsInstance<QuickOverlayItem.BuiltIn>().find { it.key == key }
+        if (item != null) {
+            val sm = ame.project.kanae.SettingsManager.getInstance(context)
+            val cfg = sm.getOverlayConfig(item.key)
+            cfg.scale = item.scale
+            cfg.width = item.width
+            sm.saveSettings()
+            ame.project.kanae.service.PlayerForegroundService.instance?.applyOverlayConfig(
+                key = item.key,
+                scale = item.scale,
+                width = item.width
+            )
+        }
+
+        isSettingsLocked = false
+        adjustingBuiltInKey = null
+
+        panelSettings?.visibility = View.GONE
+        panelNormalContent?.visibility = View.VISIBLE
+        sheetView?.findViewById<EditText>(R.id.et_edit_reaction_text)?.visibility = View.VISIBLE
+        sheetView?.findViewById<View>(R.id.btn_edit_full_details)?.visibility = View.VISIBLE
+
+        refreshItemList()
     }
 
     private fun applyScaleInternal(state: ReactionState, scale: Float) {
@@ -652,6 +961,8 @@ class QuickOverlayManager(private val context: Context) {
         if (isExpanded) return
         val sheet = sheetView ?: return
         val panel = panelExpanded ?: return
+
+        refreshItemList()
 
         bubbleLp?.let { lastMinimizedX = it.x; lastMinimizedY = it.y }
 
@@ -737,6 +1048,10 @@ class QuickOverlayManager(private val context: Context) {
     }
 
     fun hide() {
+        cancelAutoSaveTimer()
+        if (activeInstanceRef?.get() == this) {
+            activeInstanceRef = null
+        }
         val wasShowing = isShowing()
         cancelPendingExpand()
         panelExpanded?.animate()?.cancel()
@@ -748,6 +1063,7 @@ class QuickOverlayManager(private val context: Context) {
         bentarLp = null
         isSettingsLocked = false
         adjustingButtonId = null
+        adjustingBuiltInKey = null
         panelNormalContent = null
         panelSettings = null
         bubbleView?.let { try { wm.removeView(it) } catch (_: Exception) {} }
@@ -854,41 +1170,77 @@ class QuickOverlayManager(private val context: Context) {
             return VH(LayoutInflater.from(parent.context).inflate(R.layout.item_sound_button, parent, false))
         }
         override fun onBindViewHolder(holder: VH, position: Int) {
-            val cfg = soundButtons[position]
-            holder.tvLabel.text = cfg.label
-            val isActive = activeReactions.containsKey(cfg.id)
-            val isAdjusting = adjustingButtonId == cfg.id
+            val item = displayItems[position]
             val card = holder.itemView as com.google.android.material.card.MaterialCardView
-            if (isAdjusting) {
-                card.setCardBackgroundColor(android.graphics.Color.parseColor("#FFF8E1"))
-                card.strokeColor = android.graphics.Color.parseColor("#FFC107")
-            } else if (isActive) {
-                card.setCardBackgroundColor(android.graphics.Color.parseColor("#E8F5E9"))
-                card.strokeColor = android.graphics.Color.parseColor("#4CAF50")
-            } else {
-                card.setCardBackgroundColor(android.graphics.Color.parseColor("#F4F4F6"))
-                card.strokeColor = android.graphics.Color.parseColor("#E0E0E6")
-            }
-            holder.itemView.setOnClickListener {
-                if (isSettingsLocked) return@setOnClickListener
-                if (adjustingButtonId != null && adjustingButtonId != cfg.id) return@setOnClickListener
-                when (cfg.mappingType) {
-                    0 -> onSoundClicked?.invoke(cfg)
-                    1 -> showReaction(cfg, isAdjustMode = false)
-                    2 -> showAnimation(cfg)
+
+            when (item) {
+                is QuickOverlayItem.Custom -> {
+                    val cfg = item.config
+                    holder.tvLabel.text = cfg.label
+                    holder.ivIcon.setImageResource(android.R.drawable.ic_lock_silent_mode_off)
+
+                    val isActive = activeReactions.containsKey(cfg.id)
+                    val isAdjusting = adjustingButtonId == cfg.id
+                    if (isAdjusting) {
+                        card.setCardBackgroundColor(android.graphics.Color.parseColor("#FFF8E1"))
+                        card.strokeColor = android.graphics.Color.parseColor("#FFC107")
+                    } else if (isActive) {
+                        card.setCardBackgroundColor(android.graphics.Color.parseColor("#E8F5E9"))
+                        card.strokeColor = android.graphics.Color.parseColor("#4CAF50")
+                    } else {
+                        card.setCardBackgroundColor(android.graphics.Color.parseColor("#F4F4F6"))
+                        card.strokeColor = android.graphics.Color.parseColor("#E0E0E6")
+                    }
+
+                    holder.itemView.setOnClickListener {
+                        if (isSettingsLocked) return@setOnClickListener
+                        if (adjustingButtonId != null && adjustingButtonId != cfg.id) return@setOnClickListener
+                        when (cfg.mappingType) {
+                            0 -> onSoundClicked?.invoke(cfg)
+                            1 -> showReaction(cfg, isAdjustMode = false)
+                            2 -> showAnimation(cfg)
+                        }
+                    }
+
+                    holder.itemView.setOnLongClickListener {
+                        if (isSettingsLocked) return@setOnLongClickListener true
+                        if (cfg.mappingType == 1) {
+                            startEditingSettings(cfg)
+                        }
+                        true
+                    }
                 }
-            }
-            holder.itemView.setOnLongClickListener {
-                if (isSettingsLocked) return@setOnLongClickListener true
-                if (cfg.mappingType == 1) {
-                    startEditingSettings(cfg)
+                is QuickOverlayItem.BuiltIn -> {
+                    holder.tvLabel.text = item.label
+                    holder.ivIcon.setImageResource(item.iconRes)
+
+                    val isAdjusting = adjustingBuiltInKey == item.key
+                    if (isAdjusting) {
+                        card.setCardBackgroundColor(android.graphics.Color.parseColor("#FFF8E1"))
+                        card.strokeColor = android.graphics.Color.parseColor("#FFC107")
+                    } else {
+                        card.setCardBackgroundColor(android.graphics.Color.parseColor("#E0F2F1"))
+                        card.strokeColor = android.graphics.Color.parseColor("#009688")
+                    }
+
+                    holder.itemView.setOnClickListener {
+                        if (isSettingsLocked) return@setOnClickListener
+                        ame.project.kanae.service.PlayerForegroundService.instance?.hideOverlayByKey(item.key)
+                        refreshItemList()
+                    }
+
+                    holder.itemView.setOnLongClickListener {
+                        if (isSettingsLocked) return@setOnLongClickListener true
+                        startEditingBuiltInSettings(item)
+                        true
+                    }
                 }
-                true
             }
         }
-        override fun getItemCount() = soundButtons.size
+        override fun getItemCount() = displayItems.size
         inner class VH(v: View) : RecyclerView.ViewHolder(v) {
             val tvLabel: TextView = v.findViewById(R.id.tv_sound_label)
+            val ivIcon: ImageView = v.findViewById(R.id.iv_sound_icon)
         }
     }
 }

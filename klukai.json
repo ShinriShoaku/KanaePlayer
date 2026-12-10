@@ -1,5 +1,5 @@
 {
-  "versionCode": 33,
-  "versionName": "12.6.2-klukai",
-  "updateMessage": "Perbaikan Music Player, Fitur Demo, Preset (Eksperimental), Fitur Update App & Perbaikan Kecil"
+  "versionCode": 34,
+  "versionName": "12.6.4-klukai",
+  "updateMessage": "Perbaikan bug Quick Custom Overlay & Overlay umum, fitur Control Overlay pada Quick BottomSheet, serta penambahan Live View di Floating Quick Overlay."
 }

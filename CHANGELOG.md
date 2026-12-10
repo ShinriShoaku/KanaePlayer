@@ -1,5 +1,15 @@
 # Changelog - KanaePlayer
 
+## [12.6.4] - 2026-11-10
+
+### 🎨 Quick Overlay & Floating Enhancements
+- **Live View Floating Quick Overlay**: Menambahkan fitur Live View pada Floating Quick Overlay untuk memantau tampilan dan status overlay secara real-time.
+- **Control Overlay di Quick BottomSheet**: Menambahkan fungsi kontrol overlay langsung pada menu Quick BottomSheet untuk manajemen visibilitas dan interaksi overlay yang lebih mudah dan fleksibel.
+
+### 🐞 Bug Fixes & Overlay Stability
+- **Quick Custom Overlay Fixes**: Memperbaiki berbagai kendala bug pada Quick Custom Overlay guna meningkatkan stabilitas dan respon interaksi pengguna.
+- **General Overlay Optimizations**: Memperbaiki masalah umum pada sistem overlay, menjaga posisi dan rendering visual agar berjalan lebih mulus.
+
 ## [12.6.2] - 2026-11-01
 
 ### 🎵 Music Player Improvements & Fixes

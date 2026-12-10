@@ -1,7 +1,7 @@
 {
-  "versionCode": 33,
-  "versionName": "12.6.2",
-  "forceUpdate": false,
-  "updateUrl": "https://github.com/ShinriShoaku/KanaePlayer/releases/download/v12.6.2/Kanae-v12.6.2.apk",
-  "updateKlukai": "https://github.com/ShinriShoaku/KanaePlayer/releases/download/v12.6.2/Kanae-v12.6.2-klukai.apk"
+  "versionCode": 34,
+  "versionName": "12.6.4",
+  "forceUpdate": true,
+  "updateUrl": "https://github.com/ShinriShoaku/KanaePlayer/releases/download/v12.6.4/Kanae-v12.6.4.apk",
+  "updateKlukai": "https://github.com/ShinriShoaku/KanaePlayer/releases/download/v12.6.4/Kanae-v12.6.4-klukai.apk"
 }

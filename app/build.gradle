@@ -28,8 +28,8 @@ android {
         applicationId "ame.project.kanae"
         minSdk = 26
         targetSdk = 37
-        versionCode 33
-        versionName "12.6.2-klukai"
+        versionCode 34
+        versionName "12.6.4-klukai"
         ndk { abiFilters "arm64-v8a"} //mobile
        // ndk { abiFilters "x86_64"} // chrome os (desktop)
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"

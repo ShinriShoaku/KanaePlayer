@@ -7,20 +7,64 @@
     <!-- Minimized Floating Bar (Vertical Rectangle Pill) -->
     <com.google.android.material.card.MaterialCardView
         android:id="@+id/btn_minimized"
-        android:layout_width="22dp"
-        android:layout_height="70dp"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
         app:cardBackgroundColor="@color/teal"
-        app:cardCornerRadius="11dp"
+        app:cardCornerRadius="14dp"
         app:cardElevation="8dp"
         app:strokeWidth="2dp"
         app:strokeColor="#121212">
 
-        <View
-            android:layout_width="3.5dp"
-            android:layout_height="26dp"
-            android:layout_gravity="center"
-            android:background="@drawable/bg_bottom_sheet_handle"
-            android:backgroundTint="@color/bg_dark" />
+        <LinearLayout
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:gravity="center"
+            android:paddingHorizontal="4dp"
+            android:paddingVertical="8dp"
+            android:minWidth="26dp"
+            android:minHeight="70dp">
+
+            <!-- Default handle bar (visible when not live) -->
+            <View
+                android:id="@+id/view_handle_bar"
+                android:layout_width="3.5dp"
+                android:layout_height="26dp"
+                android:layout_gravity="center"
+                android:background="@drawable/bg_bottom_sheet_handle"
+                android:backgroundTint="@color/bg_dark" />
+
+            <!-- Live Viewer Container (visible when live streaming / viewer count available) -->
+            <LinearLayout
+                android:id="@+id/layout_live_viewer_container"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:gravity="center"
+                android:visibility="gone">
+
+                <ImageView
+                    android:id="@+id/iv_live_icon"
+                    android:layout_width="16dp"
+                    android:layout_height="16dp"
+                    android:src="@drawable/ic_live_viewer"
+                    app:tint="#121212"
+                    android:contentDescription="Live Viewers" />
+
+                <TextView
+                    android:id="@+id/tv_live_viewer_count"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="0"
+                    android:textColor="#FFFFFF"
+                    android:textSize="11sp"
+                    android:textStyle="bold"
+                    android:layout_marginTop="2dp"
+                    android:maxLines="1"
+                    android:ellipsize="none" />
+            </LinearLayout>
+
+        </LinearLayout>
     </com.google.android.material.card.MaterialCardView>
 
     <!-- Expanded Soundboard BottomSheet (White Theme) -->
@@ -327,6 +371,7 @@
 
             <!-- Zoom / Scale Controls Row -->
             <LinearLayout
+                android:id="@+id/layout_edit_scale"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:orientation="horizontal"
@@ -372,6 +417,49 @@
                     android:contentDescription="Zoom In"
                     android:src="@drawable/ic_zoom_in"
                     app:tint="#121212" />
+            </LinearLayout>
+
+            <!-- Width Controls Row -->
+            <LinearLayout
+                android:id="@+id/layout_edit_width"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal"
+                android:gravity="center_vertical"
+                android:background="#F4F4F6"
+                android:paddingHorizontal="10dp"
+                android:paddingVertical="6dp"
+                android:layout_marginBottom="10dp"
+                android:visibility="gone">
+
+                <TextView
+                    android:id="@+id/tv_edit_width_label"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Width"
+                    android:textColor="#121212"
+                    android:textSize="12sp"
+                    android:textStyle="bold"
+                    android:layout_marginEnd="8dp" />
+
+                <SeekBar
+                    android:id="@+id/seek_edit_width"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:max="600"
+                    android:progressTint="@color/teal"
+                    android:thumbTint="@color/teal" />
+
+                <TextView
+                    android:id="@+id/tv_edit_width_value"
+                    android:layout_width="54dp"
+                    android:layout_height="wrap_content"
+                    android:gravity="center"
+                    android:text="Auto"
+                    android:textColor="#121212"
+                    android:textSize="12sp"
+                    android:textStyle="bold" />
             </LinearLayout>
 
             <!-- Bottom Row: Edit Full Details Option -->

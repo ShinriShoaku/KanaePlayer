@@ -38,7 +38,14 @@
 
 ---
 
-## 🆕 Pembaruan Terkini (v12.6.2)
+## 🆕 Pembaruan Terkini (v12.6.4)
+
+- **Quick Custom Overlay Fixes**: Perbaikan bug pada fitur Quick Custom Overlay untuk kestabilan fungsi dan performa yang lebih optimal.
+- **General Overlay Fixes**: Memperbaiki berbagai isu dan masalah pada sistem overlay agar tampilan dan navigasi berjalan mulus.
+- **Control Overlay di Quick BottomSheet**: Menambahkan fitur kontrol overlay pada menu Quick BottomSheet untuk memudahkan manajemen overlay secara fleksibel.
+- **Live View Floating Quick Overlay**: Menambahkan kemampuan Live View di Floating Quick Overlay untuk memantau status dan tampilan overlay secara langsung.
+
+## 🆕 Pembaruan Sebelumnya (v12.6.2)
 
 - **Music Player Fixes**: Memperbaiki berbagai masalah pada pemutar musik untuk pengalaman pemutaran audio yang lebih lancar dan stabil.
 - **Fitur Demo**: Menambahkan fitur demo untuk mencoba dan menguji fungsionalitas aplikasi dengan mudah.

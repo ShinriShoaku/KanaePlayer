@@ -66,6 +66,10 @@ class PlayerForegroundService : Service() {
         private const val NOTIF_ID         = 1001
         private const val MAX_QUEUE        = 50
 
+        @Volatile
+        var instance: PlayerForegroundService? = null
+            private set
+
         private var mediaSession: MediaSession? = null
 
         const val ACTION_PLAY_PAUSE    = "ame.project.ytplayer.PLAY_PAUSE"
@@ -262,6 +266,7 @@ class PlayerForegroundService : Service() {
 
     override fun onCreate() {
         super.onCreate()
+        instance = this
         Log.d(TAG, "onCreate")
 
         boostServicePriority()
@@ -614,6 +619,7 @@ class PlayerForegroundService : Service() {
         followOverlayManager.hide()
 
         customOverlayManager.hideAll()
+        if (instance == this) instance = null
         serviceScope.cancel()
         super.onDestroy()
     }
@@ -1465,6 +1471,34 @@ class PlayerForegroundService : Service() {
         followOverlayManager.hide()
     }
 
+    fun isOverlayShowing(key: String): Boolean {
+        return when (key) {
+            "player" -> overlayManager.isShowing
+            "queue"  -> queueOverlayManager.isShowing
+            "lyrics" -> lyricsOverlayManager.isShowing
+            "chat"   -> chatOverlayManager.isShowing
+            "notif"  -> notifOverlayManager.isShowing
+            "join"   -> joinOverlayManager.isShowing
+            "like"   -> likeOverlayManager.isShowing
+            "follow" -> followOverlayManager.isShowing
+            else     -> false
+        }
+    }
+
+    fun hideOverlayByKey(key: String) {
+        when (key) {
+            "player" -> overlayManager.hide()
+            "queue"  -> queueOverlayManager.hide()
+            "lyrics" -> lyricsOverlayManager.hide()
+            "chat"   -> chatOverlayManager.hide()
+            "notif"  -> notifOverlayManager.hide()
+            "join"   -> joinOverlayManager.hide()
+            "like"   -> likeOverlayManager.hide()
+            "follow" -> followOverlayManager.hide()
+        }
+        broadcastState()
+    }
+
     fun updateVisualPunchEnabled(key: String, enabled: Boolean) {
         settingsManager.getOverlayConfig(key).visualPunch = enabled
         settingsManager.saveSettings()
@@ -1742,7 +1776,7 @@ class PlayerForegroundService : Service() {
         settingsManager.saveSettings()
     }
 
-    fun applyOverlayConfig(key: String, x: Int, y: Int, scale: Float, width: Int = 0, height: Int = 0) {
+    fun applyOverlayConfig(key: String, x: Int = -1, y: Int = -1, scale: Float, width: Int = 0, height: Int = 0) {
         var finalX = x
         var finalY = y
 
@@ -2248,11 +2282,15 @@ class PlayerForegroundService : Service() {
                 }
                 remoteCallbacks.finishBroadcast()
             }
+            t.onViewerCount = { count ->
+                ame.project.kanae.overlay.QuickOverlayManager.updateViewerCount(count)
+            }
             t.onConnected = {
                 ame.project.kanae.analytics.LiveAnalyticsManager.getInstance(this@PlayerForegroundService)
                     .startSession(s.tiktokUsername)
                 tiktokConnected = true; chatOverlayManager.setTikTokConnected(true); tiktokConnecting = false
                 tiktokConnectTime = System.currentTimeMillis(); overlayManager.setLiveStatus(true)
+                ame.project.kanae.overlay.QuickOverlayManager.setLiveStatus(true)
                 broadcastSystemChat("Connected to TikTok Live @${s.tiktokUsername}"); broadcastState()
 
                 // Notify AIDL Callbacks
@@ -2268,7 +2306,9 @@ class PlayerForegroundService : Service() {
                 ame.project.kanae.analytics.LiveAnalyticsManager.getInstance(this@PlayerForegroundService)
                     .endSession()
                 tiktokConnected = false; chatOverlayManager.setTikTokConnected(false); tiktokConnecting = false
-                overlayManager.setLiveStatus(false); broadcastSystemChat("Disconnected from TikTok Live"); broadcastState()
+                overlayManager.setLiveStatus(false)
+                ame.project.kanae.overlay.QuickOverlayManager.setLiveStatus(false)
+                broadcastSystemChat("Disconnected from TikTok Live"); broadcastState()
 
                 // Notify AIDL Callbacks
                 val n = remoteCallbacks.beginBroadcast()

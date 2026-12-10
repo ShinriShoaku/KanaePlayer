@@ -55,6 +55,7 @@ class TikTokLiveManager(
     var onShare: ((String, String, String?) -> Unit)? = null
     var onFollow: ((String, String, String?) -> Unit)? = null // nick, uid, profile
     var onJoin: ((String, String, String?) -> Unit)? = null // nick, uid, profile
+    var onViewerCount: ((Int) -> Unit)? = null
     var onConnected: (() -> Unit)? = null
     var onDisconnected: (() -> Unit)? = null
     var onConnecting: (() -> Unit)? = null
@@ -133,6 +134,10 @@ class TikTokLiveManager(
         onChat = null
         onLike = null
         onGift = null
+        onShare = null
+        onFollow = null
+        onJoin = null
+        onViewerCount = null
         onConnected = null
         onDisconnected = null
         onError = null
@@ -219,9 +224,45 @@ class TikTokLiveManager(
         }
     }
 
+    private fun extractViewerCount(data: JsonObject): Int? {
+        val keys = listOf(
+            "viewerCount", "userCount", "totalUser", "memberCount",
+            "viewer_count", "user_count", "total_user", "member_count",
+            "total", "spectatorCount", "spectatorsCount"
+        )
+        for (key in keys) {
+            if (data.has(key)) {
+                val el = data[key]
+                if (el != null && el.isJsonPrimitive) {
+                    val prim = el.asJsonPrimitive
+                    if (prim.isNumber) {
+                        val v = prim.asInt
+                        if (v >= 0) return v
+                    }
+                    if (prim.isString) {
+                        val v = prim.asString.toIntOrNull()
+                        if (v != null && v >= 0) return v
+                    }
+                }
+            }
+        }
+        listOf("data", "room", "roomInfo", "common").forEach { subKey ->
+            if (data.has(subKey) && data[subKey].isJsonObject) {
+                val res = extractViewerCount(data[subKey].asJsonObject)
+                if (res != null) return res
+            }
+        }
+        return null
+    }
+
     private fun parseWsMessage(text: String) {
         try {
             val obj = gson.fromJson(text, JsonObject::class.java)
+
+            // Extract viewer count if present
+            extractViewerCount(obj)?.let { count ->
+                scope.launch(Dispatchers.Main) { onViewerCount?.invoke(count) }
+            }
 
             // If we receive ANY message from WS, it means we are connected
             if (!isConnectCallbackTriggered && isConnected) {
@@ -234,6 +275,9 @@ class TikTokLiveManager(
                 obj.getAsJsonArray("messages").forEach { el ->
                     if (!el.isJsonObject) return@forEach
                     val msgObj = el.asJsonObject
+                    extractViewerCount(msgObj)?.let { count ->
+                        scope.launch(Dispatchers.Main) { onViewerCount?.invoke(count) }
+                    }
                     val type = msgObj["type"]?.asString ?: ""
                     val data = msgObj["data"].optObj() ?: return@forEach
                     when (type) {
