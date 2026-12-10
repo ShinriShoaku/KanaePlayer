@@ -154,6 +154,15 @@ Apresiasi dan terima kasih kepada proyek open-source berikut yang digunakan dala
 - **[youtubedl-android](https://github.com/junkfood02/youtubedl-android)** - Fallback extractor berbasis yt-dlp.
 
 ---
+### Verifikasi Keamanan & Instalasi
+Aplikasi ini bersifat **open source** dan hasil pemindaian antivirusnya **bersih (0/24 deteksi)** untuk build ini.
+
+* **File:** `Kanae-v12.6.4-klukai.apk`
+* **SHA-256:** `7496ada1399ecd339f45f963afb0d2be4e00aadf334018ad60fabaf9e5eb0a4d`
+* **Hasil Scan:** Clean (`0/24` AV detections, *No Specific Threat*)
+
+**Catatan jika muncul peringatan Google Play Protect:**
+Karena diinstal langsung dari luar Play Store, perangkat terkadang tetap menampilkan peringatan saat proses pasang. Jika sumber rilis sudah sesuai, pilih **Install anyway** untuk melanjutkan instalasi.
 
 ## 🤝 Kontribusi & Dukungan
 
